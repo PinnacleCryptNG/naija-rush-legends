@@ -27,7 +27,7 @@
     { name: 'Lagos Golden Hour', sky: ['#3d6d8c', '#f0b56a', '#f6d7a2'], road: 'rgba(255,176,80,0.07)', night: false },
     { name: 'Abeokuta Olumo Rock', sky: ['#5d6b52', '#d7c4a2', '#efe2c8'], road: 'rgba(180,160,120,0.06)', night: false },
     { name: 'Zazzau Harmattan', sky: ['#c9c3b4', '#f3ecdc', '#f7f1e6'], road: 'rgba(255,248,230,0.12)', night: false },
-    { name: 'Lagos Neon Night', sky: ['#070b14', '#12243d', '#1a3354'], road: 'rgba(6,12,28,0.22)', night: true }
+    { name: 'Lagos Neon Night', sky: ['#05070e', '#0c1830', '#16304f'], road: 'rgba(2,6,16,0.74)', night: true }
   ];
 
   for (var si = 0; si < 96; si++) {
@@ -192,7 +192,7 @@
   function paintBuilding(variant, night) {
     var c = sheet(180, 260);
     var g = c.getContext('2d');
-    var walls = ['#c4b49a', '#d9c7a6', '#b7c3b0', '#e4d5bf', '#c9b8a4'];
+    var walls = ['#c47b5a', '#7f96a8', '#efe6d4', '#5f7d68', '#e2c98a'];
     g.fillStyle = walls[variant % 5];
     g.fillRect(8, 20, 164, 230);
     shade(g, 8, 20, 164, 230);
@@ -209,7 +209,7 @@
         }
       }
     }
-    g.fillStyle = variant % 2 ? '#b42318' : '#0f766e';
+    g.fillStyle = ['#b42318', '#0f766e', '#1d4ed8', '#b45309', '#7c2d12'][variant % 5];
     g.fillRect(8, 176, 164, 74);
     g.fillStyle = '#f8fafc';
     g.font = '700 18px sans-serif';
@@ -259,101 +259,130 @@
   }
 
   function paintDanfo(ramp) {
-    var c = sheet(420, 280);
+    var c = sheet(280, 300);
     var g = c.getContext('2d');
-    g.fillStyle = '#111827';
-    rr(g, 36, 196, 28, 52, 8);
-    g.fill();
-    rr(g, 168, 196, 28, 52, 8);
-    g.fill();
-    rr(g, 250, 188, 30, 58, 8);
-    g.fill();
-    g.fillStyle = '#9ca3af';
-    g.beginPath();
-    g.arc(50, 222, 10, 0, Math.PI * 2);
-    g.arc(182, 222, 10, 0, Math.PI * 2);
-    g.arc(265, 222, 10, 0, Math.PI * 2);
-    g.fill();
-    var body = g.createLinearGradient(40, 40, 300, 210);
+    var body = g.createLinearGradient(30, 36, 250, 240);
     body.addColorStop(0, '#ffe56a');
-    body.addColorStop(0.45, '#f5c400');
+    body.addColorStop(0.5, '#f5c400');
     body.addColorStop(1, '#c99700');
     g.fillStyle = body;
-    rr(g, 40, 48, 230, 156, 16);
-    g.fill();
-    g.fillStyle = '#e0b000';
-    g.beginPath();
-    g.moveTo(270, 64);
-    g.lineTo(360, 88);
-    g.lineTo(360, 176);
-    g.lineTo(270, 196);
-    g.closePath();
+    rr(g, 28, 36, 224, 196, 14);
     g.fill();
     g.fillStyle = '#111827';
-    g.fillRect(40, 112, 230, 18);
-    g.save();
-    g.beginPath();
-    g.moveTo(270, 118);
-    g.lineTo(360, 128);
-    g.lineTo(360, 146);
-    g.lineTo(270, 136);
-    g.fill();
-    g.restore();
+    g.fillRect(28, 118, 224, 22);
     g.fillStyle = '#16324a';
-    rr(g, 58, 64, 90, 40, 6);
+    rr(g, 48, 52, 184, 52, 6);
     g.fill();
-    rr(g, 160, 64, 90, 40, 6);
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.28)';
-    g.fillRect(66, 70, 70, 8);
-    g.fillRect(168, 70, 70, 8);
-    g.fillStyle = '#7f1d1d';
-    g.beginPath();
-    g.arc(70, 178, 8, 0, Math.PI * 2);
-    g.arc(230, 178, 8, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#f8fafc';
-    rr(g, 118, 164, 70, 22, 3);
-    g.fill();
-    g.fillStyle = '#111827';
-    g.font = '700 12px sans-serif';
-    g.textAlign = 'center';
-    g.fillText('LAG 482', 153, 180);
-    g.fillStyle = '#111827';
-    g.font = '700 20px sans-serif';
-    g.save();
-    g.translate(300, 150);
-    g.rotate(-0.18);
-    g.fillText('DANFO', 0, 0);
-    g.restore();
-    g.fillStyle = 'rgba(120,50,20,0.45)';
-    g.beginPath();
-    g.ellipse(96, 150, 14, 8, 0.4, 0, Math.PI * 2);
-    g.ellipse(210, 96, 10, 6, -0.2, 0, Math.PI * 2);
-    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.3)';
+    g.fillRect(58, 60, 150, 10);
     g.strokeStyle = '#1f2937';
     g.lineWidth = 3;
-    g.strokeRect(70, 36, 170, 14);
+    g.strokeRect(118, 58, 2, 40);
+    g.fillStyle = '#7f1d1d';
     g.beginPath();
-    g.moveTo(80, 36);
-    g.lineTo(80, 48);
-    g.moveTo(230, 36);
-    g.lineTo(230, 48);
-    g.stroke();
+    g.arc(58, 168, 9, 0, Math.PI * 2);
+    g.arc(222, 168, 9, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#fecaca';
+    g.beginPath();
+    g.arc(55, 165, 3, 0, Math.PI * 2);
+    g.arc(219, 165, 3, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#374151';
+    rr(g, 36, 214, 208, 18, 3);
+    g.fill();
+    g.fillStyle = '#f8fafc';
+    rr(g, 96, 186, 88, 26, 3);
+    g.fill();
+    g.fillStyle = '#111827';
+    g.font = '700 14px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('LAG 482', 140, 204);
+    g.fillStyle = 'rgba(120,50,20,0.5)';
+    g.beginPath();
+    g.ellipse(78, 150, 12, 7, 0.3, 0, Math.PI * 2);
+    g.ellipse(190, 96, 9, 5, -0.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#111827';
+    rr(g, 24, 228, 30, 52, 6);
+    g.fill();
+    rr(g, 226, 228, 30, 52, 6);
+    g.fill();
+    g.fillStyle = '#d1d5db';
+    g.beginPath();
+    g.arc(39, 258, 9, 0, Math.PI * 2);
+    g.arc(241, 258, 9, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#1f2937';
+    g.strokeRect(70, 18, 140, 12);
     if (ramp) {
       g.fillStyle = '#1f2937';
       g.beginPath();
-      g.moveTo(70, 204);
-      g.lineTo(200, 204);
-      g.lineTo(186, 118);
-      g.lineTo(92, 132);
+      g.moveTo(70, 248);
+      g.lineTo(210, 248);
+      g.lineTo(190, 150);
+      g.lineTo(90, 160);
       g.closePath();
       g.fill();
-      g.strokeStyle = '#f5c400';
-      g.lineWidth = 3;
-      g.stroke();
     }
     store(ramp ? 'ramp' : 'danfo', c);
+  }
+
+  function paintDanfoSide() {
+    var c = sheet(360, 180);
+    var g = c.getContext('2d');
+    var body = g.createLinearGradient(10, 20, 10, 140);
+    body.addColorStop(0, '#ffe56a');
+    body.addColorStop(1, '#d4a000');
+    g.fillStyle = body;
+    rr(g, 16, 28, 328, 100, 12);
+    g.fill();
+    g.fillStyle = '#111827';
+    g.fillRect(16, 70, 328, 16);
+    g.fillStyle = '#16324a';
+    var i;
+    for (i = 0; i < 4; i++) rr(g, 40 + i * 74, 38, 58, 26, 4), g.fill();
+    g.fillStyle = '#111827';
+    g.font = '700 18px sans-serif';
+    g.textAlign = 'center';
+    g.fillText('DANFO', 180, 112);
+    g.fillStyle = '#111827';
+    rr(g, 48, 120, 32, 40, 6);
+    g.fill();
+    rr(g, 270, 120, 32, 40, 6);
+    g.fill();
+    store('danfo-side', c);
+  }
+
+  function paintRoof() {
+    var c = sheet(280, 120);
+    var g = c.getContext('2d');
+    g.fillStyle = '#e0b000';
+    g.beginPath();
+    g.moveTo(40, 100);
+    g.lineTo(240, 100);
+    g.lineTo(210, 18);
+    g.lineTo(70, 18);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#111827';
+    g.fillRect(55, 28, 170, 8);
+    g.strokeStyle = '#1f2937';
+    g.lineWidth = 3;
+    g.strokeRect(80, 40, 120, 28);
+    g.beginPath();
+    g.moveTo(100, 40);
+    g.lineTo(100, 68);
+    g.moveTo(140, 40);
+    g.lineTo(140, 68);
+    g.moveTo(180, 40);
+    g.lineTo(180, 68);
+    g.stroke();
+    g.fillStyle = 'rgba(120,50,20,0.55)';
+    g.beginPath();
+    g.ellipse(96, 78, 16, 6, 0.2, 0, Math.PI * 2);
+    g.fill();
+    store('roof', c);
   }
 
   function paintKeke() {
@@ -506,34 +535,44 @@
     store('bridge', sign);
   }
 
-  function paintPickup(id, draw) {
+  function paintPickup(id, ring, draw) {
     var c = sheet(160, 160);
     var g = c.getContext('2d');
-    var glow = g.createRadialGradient(80, 80, 10, 80, 80, 74);
-    glow.addColorStop(0, 'rgba(255,255,255,0.0)');
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = ring;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(80, 80, 68, 0, Math.PI * 2);
+    g.stroke();
     draw(g);
     store(id, c);
   }
 
   function paintPickups() {
-    paintPickup('naira', function (g) {
-      var grad = g.createRadialGradient(70, 64, 8, 80, 80, 48);
-      grad.addColorStop(0, '#fff4c4');
-      grad.addColorStop(0.6, '#f5c400');
-      grad.addColorStop(1, '#a16207');
+    paintPickup('naira', 'rgba(255,208,38,0.7)', function (g) {
+      g.fillStyle = '#92400e';
+      g.beginPath();
+      g.arc(80, 86, 46, 0, Math.PI * 2);
+      g.fill();
+      var grad = g.createRadialGradient(64, 62, 4, 80, 78, 40);
+      grad.addColorStop(0, '#fff7cc');
+      grad.addColorStop(0.55, '#f5c400');
+      grad.addColorStop(1, '#b45309');
       g.fillStyle = grad;
       g.beginPath();
-      g.ellipse(80, 84, 46, 34, 0, 0, Math.PI * 2);
+      g.arc(80, 76, 40, 0, Math.PI * 2);
       g.fill();
-      g.strokeStyle = '#7c2d12';
-      g.lineWidth = 4;
+      g.strokeStyle = '#fde68a';
+      g.lineWidth = 3;
       g.beginPath();
-      g.moveTo(48, 84);
-      g.quadraticCurveTo(80, 108, 112, 84);
+      g.arc(80, 76, 32, 0, Math.PI * 2);
       g.stroke();
+      g.fillStyle = '#7c2d12';
+      g.font = '700 36px sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('₦', 80, 80);
     });
-    paintPickup('jollof', function (g) {
+    paintPickup('jollof', 'rgba(234,88,12,0.65)', function (g) {
       g.fillStyle = '#9a3412';
       g.beginPath();
       g.ellipse(80, 96, 48, 22, 0, 0, Math.PI * 2);
@@ -546,7 +585,7 @@
       var i;
       for (i = 0; i < 8; i++) g.fillRect(58 + (i % 4) * 12, 76 + ((i / 4) | 0) * 8, 6, 4);
     });
-    paintPickup('pmagnet', function (g) {
+    paintPickup('pmagnet', 'rgba(220,38,38,0.6)', function (g) {
       g.strokeStyle = '#dc2626';
       g.lineWidth = 16;
       g.beginPath();
@@ -561,18 +600,27 @@
       g.arc(80, 78, 36, Math.PI * 0.72, Math.PI * 0.88, false);
       g.stroke();
     });
-    paintPickup('pshield', function (g) {
-      g.strokeStyle = '#16a34a';
-      g.lineWidth = 10;
+    paintPickup('pshield', 'rgba(34,197,94,0.7)', function (g) {
+      g.fillStyle = '#15803d';
       g.beginPath();
-      g.arc(80, 80, 40, 0, Math.PI * 2);
-      g.stroke();
-      g.fillStyle = 'rgba(34,197,94,0.28)';
+      g.moveTo(80, 28);
+      g.lineTo(124, 48);
+      g.lineTo(116, 96);
+      g.quadraticCurveTo(80, 128, 44, 96);
+      g.lineTo(36, 48);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#86efac';
       g.beginPath();
-      g.arc(80, 80, 32, 0, Math.PI * 2);
+      g.moveTo(80, 42);
+      g.lineTo(108, 56);
+      g.lineTo(102, 90);
+      g.quadraticCurveTo(80, 110, 58, 90);
+      g.lineTo(52, 56);
+      g.closePath();
       g.fill();
     });
-    paintPickup('pdouble', function (g) {
+    paintPickup('pdouble', 'rgba(255,208,38,0.7)', function (g) {
       var grad = g.createRadialGradient(64, 64, 4, 80, 80, 48);
       grad.addColorStop(0, '#fff7cc');
       grad.addColorStop(1, '#d4a017');
@@ -586,7 +634,7 @@
       g.textBaseline = 'middle';
       g.fillText('2×', 80, 84);
     });
-    paintPickup('pspring', function (g) {
+    paintPickup('pspring', 'rgba(249,115,22,0.65)', function (g) {
       g.fillStyle = '#c2410c';
       rr(g, 28, 78, 40, 22, 8);
       g.fill();
@@ -604,7 +652,7 @@
         g.stroke();
       }
     });
-    paintPickup('pglider', function (g) {
+    paintPickup('pglider', 'rgba(56,189,248,0.7)', function (g) {
       g.fillStyle = '#38bdf8';
       g.beginPath();
       g.moveTo(80, 28);
@@ -817,84 +865,120 @@
     }
   }
 
+  function strokeLimb(c, x1, y1, x2, y2, width, color) {
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.stroke();
+  }
+
+  function plantLeg(c, hipX, hipY, lift, color, shoe) {
+    var kneeX = hipX + lift * 16;
+    var kneeY = hipY + 62 - lift * 28;
+    strokeLimb(c, hipX, hipY, kneeX, kneeY, 16, color);
+    var footX = hipX - lift * 8;
+    var footY = lift < 0.12 ? 408 : kneeY + 58 * (1 - lift * 0.55);
+    if (footY > 408) footY = 408;
+    strokeLimb(c, kneeX, kneeY, footX, footY, 14, color);
+    c.fillStyle = shoe;
+    rr(c, footX - 14, footY - 5, 28, 12, 4);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    c.fillRect(footX - 8, footY - 3, 10, 3);
+  }
+
   function paintLegend(legend, view, frame) {
     var c = sheet(260, 420);
     var g = c.getContext('2d');
     var pal = legend.palette;
-    var swing = frame === 'jump' ? 0.2 : frame === 'slide' ? 0 : [0.75, 0.2, -0.75, -0.2][frame] || 0;
     var shoe = legend.id === 'macaulay' ? '#6b3e26' : '#1c1917';
     var clothColor = legend.id === 'amina' ? '#1e3a8a' : pal.robe;
-    g.save();
-    if (frame === 'slide' && view === 'back') {
-      g.translate(30, 230);
-      g.rotate(-1.02);
+    var trouser = pal.trouser || clothColor;
+    var cycles = [
+      { l: 0, r: 0.92, al: 0.85, ar: -0.85, lean: 0.08 },
+      { l: 0.28, r: 0.42, al: 0.25, ar: -0.25, lean: 0.03 },
+      { l: 0.92, r: 0, al: -0.85, ar: 0.85, lean: -0.08 },
+      { l: 0.42, r: 0.28, al: -0.25, ar: 0.25, lean: -0.03 }
+    ];
+    var pose = frame === 'jump'
+      ? { l: 0.95, r: 0.95, al: -0.2, ar: -0.2, lean: 0 }
+      : frame === 'slide'
+        ? null
+        : (cycles[frame] || cycles[0]);
+    if (view === 'back' && frame === 'slide') {
+      g.fillStyle = trouser;
+      strokeLimb(g, 70, 300, 40, 360, 14, trouser);
+      strokeLimb(g, 110, 310, 90, 390, 14, trouser);
+      g.fillStyle = shoe;
+      rr(g, 24, 352, 28, 12, 4);
+      g.fill();
+      rr(g, 74, 384, 28, 12, 4);
+      g.fill();
+      if (legend.id === 'funmilayo') ankara(g, 120, 250, 110, 70);
+      else cloth(g, 120, 250, 110, 70, clothColor);
+      strokeLimb(g, 130, 270, 100, 300, 12, pal.skin);
+      strokeLimb(g, 210, 270, 230, 310, 12, pal.skin);
+      headBack(g, legend, 200, 230);
+      return c;
     }
-    var hip = 250;
     if (view === 'back') {
-      limb(g, 108, hip, 110, 22, swing, pal.trouser || clothColor, shoe);
-      limb(g, 152, hip, 110, 22, -swing, pal.trouser || clothColor, shoe);
-      if (legend.id === 'funmilayo') ankara(g, 78, 132, 104, 130);
+      g.save();
+      if (frame === 'jump') g.translate(0, 96);
+      g.translate(130, 230);
+      g.rotate(pose.lean);
+      g.translate(-130, -230);
+      plantLeg(g, 108, 248, pose.l, trouser, shoe);
+      plantLeg(g, 152, 248, pose.r, trouser, shoe);
+      if (legend.id === 'funmilayo') ankara(g, 78, 150, 104, 110);
       else {
-        cloth(g, 78, 132, 104, 130, clothColor);
+        cloth(g, 78, 150, 104, 110, clothColor);
         if (legend.id === 'macaulay') {
           g.fillStyle = 'rgba(0,0,0,0.25)';
-          g.fillRect(126, 140, 6, 110);
+          g.fillRect(126, 158, 6, 90);
           g.fillStyle = pal.trim;
-          g.fillRect(118, 128, 24, 10);
+          g.fillRect(118, 146, 24, 10);
         } else if (legend.id === 'moremi' || legend.id === 'jaja') {
           g.fillStyle = pal.trim;
-          g.fillRect(78, 168, 104, 8);
-          g.fillRect(78, 210, 104, 6);
+          g.fillRect(78, 186, 104, 8);
         } else if (legend.id === 'amina') {
           g.strokeStyle = '#ffd026';
           g.lineWidth = 3;
-          g.strokeRect(86, 148, 88, 90);
+          g.strokeRect(86, 164, 88, 80);
         }
       }
-      if (legend.id === 'macaulay') {
-        g.fillStyle = '#d6d0c2';
-        g.fillRect(100, 246, 24, 8);
-        g.fillRect(136, 246, 24, 8);
-      }
-      limb(g, 78, 150, 96, 18, -swing * 0.8, pal.skin, null);
-      limb(g, 182, 150, 96, 18, swing * 0.8, pal.skin, null);
-      headBack(g, legend, 130, 100);
-      if (legend.id === 'amina') {
-        g.strokeStyle = '#ffd026';
-        g.lineWidth = 4;
-        g.beginPath();
-        g.moveTo(196, 150);
-        g.lineTo(214, 40);
-        g.stroke();
-      }
-    } else {
-      limb(g, 100, hip, 108, 22, 0.12, pal.trouser || clothColor, shoe);
-      limb(g, 156, hip, 108, 22, -0.12, pal.trouser || clothColor, shoe);
-      if (legend.id === 'funmilayo') ankara(g, 74, 140, 112, 120);
-      else {
-        cloth(g, 74, 140, 112, 120, clothColor);
-        g.fillStyle = pal.trim;
-        if (legend.id === 'macaulay') {
-          g.beginPath();
-          g.moveTo(110, 150);
-          g.lineTo(130, 210);
-          g.lineTo(150, 150);
-          g.fill();
-          g.fillStyle = '#b91c1c';
-          g.beginPath();
-          g.moveTo(118, 156);
-          g.lineTo(130, 176);
-          g.lineTo(142, 156);
-          g.fill();
-        } else {
-          g.fillRect(78, 176, 104, 8);
-        }
-      }
-      limb(g, 74, 156, 90, 18, 0.35, pal.skin, null);
-      limb(g, 186, 156, 90, 18, -0.35, pal.skin, null);
-      faceFront(g, legend, 130, 108);
+      var armY = frame === 'jump' ? 40 : 78;
+      strokeLimb(g, 78, 168, 78 + pose.al * 18, 168 + armY, 12, pal.skin);
+      strokeLimb(g, 182, 168, 182 + pose.ar * 18, 168 + armY, 12, pal.skin);
+      headBack(g, legend, 130, 118);
+      g.restore();
+      return c;
     }
-    g.restore();
+    plantLeg(g, 104, 250, 0.08, trouser, shoe);
+    plantLeg(g, 156, 250, 0.08, trouser, shoe);
+    if (legend.id === 'funmilayo') ankara(g, 74, 150, 112, 112);
+    else {
+      cloth(g, 74, 150, 112, 112, clothColor);
+      g.fillStyle = pal.trim;
+      if (legend.id === 'macaulay') {
+        g.beginPath();
+        g.moveTo(112, 160);
+        g.lineTo(130, 214);
+        g.lineTo(148, 160);
+        g.fill();
+        g.fillStyle = '#b91c1c';
+        g.beginPath();
+        g.moveTo(118, 166);
+        g.lineTo(130, 186);
+        g.lineTo(142, 166);
+        g.fill();
+      } else g.fillRect(82, 188, 96, 8);
+    }
+    strokeLimb(g, 74, 168, 58, 250, 12, pal.skin);
+    strokeLimb(g, 186, 168, 202, 250, 12, pal.skin);
+    faceFront(g, legend, 130, 112);
     return c;
   }
 
@@ -915,6 +999,7 @@
     paintShadow();
     paintGlow('glow', 'rgba(255,220,120,0.9)');
     paintGlow('tail', 'rgba(255,60,40,0.85)');
+    paintGlow('lamp', 'rgba(255,214,120,0.9)');
     paintPlaceholder(false);
     paintPlaceholder(true);
     var b;
@@ -927,6 +1012,8 @@
     paintPerson();
     paintDanfo(false);
     paintDanfo(true);
+    paintDanfoSide();
+    paintRoof();
     paintKeke();
     paintOkada();
     paintSmalls();
@@ -983,13 +1070,15 @@
   }
 
   function groundShadow(x, foot, w, lift) {
-    var sw = w * (0.8 - lift * 0.35);
-    ctx.globalAlpha = 0.8;
-    ctx.drawImage(sprites.shadow, x - sw / 2, foot - sw * 0.08, sw, sw * 0.22);
+    var sw = Math.max(8, w * (0.85 - lift * 0.3));
+    ctx.globalAlpha = 0.72;
+    ctx.drawImage(sprites.shadow, x - sw / 2 + sw * 0.16, foot - sw * 0.05, sw, sw * 0.2);
     ctx.globalAlpha = 1;
   }
 
-  function drawRoad(scroll, tint) {
+  function drawRoad(scroll, biome) {
+    var tint = biome && biome.road;
+    var night = biome && biome.night;
     ctx.fillStyle = '#c4b8a4';
     ctx.fillRect(0, horizon, viewW, ground - horizon + 4);
     ctx.save();
@@ -1061,6 +1150,23 @@
       ctx.fillStyle = tint;
       ctx.fillRect(0, horizon, viewW, ground - horizon + 2);
     }
+    if (night && sprites.lamp) {
+      var lampStep = 16;
+      var lampOff = scroll % lampStep;
+      var side;
+      for (i = 0; i < 5; i++) {
+        var lz = lampOff + i * lampStep + 3;
+        var ls = scaleAt(lz);
+        var ly = yAt(lz);
+        var glow = 90 * ls;
+        for (side = -1; side <= 1; side += 2) {
+          var lx = cx + side * roadHalf * ls * 1.12;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(lx - 2, ly - viewH * 0.18 * ls, 4, viewH * 0.18 * ls);
+          ctx.drawImage(sprites.lamp, lx - glow, ly - glow * 0.85, glow * 2, glow * 1.2);
+        }
+      }
+    }
   }
 
   function spriteFor(slot, snap) {
@@ -1099,22 +1205,25 @@
     if (slot.kind === 'bld') {
       var bld = sprites[(night ? 'bn' : 'bd') + slot.ref];
       if (!bld) return;
-      var bh = viewH * 0.38 * s;
+      var heights = [1, 0.78, 1.18, 0.66, 0.92];
+      var bh = viewH * 0.36 * s * heights[slot.ref % 5];
       var bw = bh * (bld.width / bld.height);
-      var edge = cx + (slot.lane < 1 ? -1 : 1) * roadHalf * s * 1.04;
+      var edge = cx + (slot.lane < 1 ? -1 : 1) * roadHalf * s * 1.06;
       var bx = slot.lane < 1 ? edge - bw : edge;
+      groundShadow(bx + bw / 2, y, bw, 0);
       ctx.drawImage(bld, bx, y - bh, bw, bh);
       return;
     }
-    var height = (slot.kind === 'runner' ? viewH * 0.3 : viewH * 0.22) * s;
+    var height = (slot.kind === 'runner' ? viewH * 0.28 : viewH * 0.2) * s;
     if (slot.kind === 'pick') height = viewH * 0.16 * s;
-    if (slot.id === 'danfo' || slot.id === 'ramp') height = viewH * 0.3 * s;
-    if (slot.id === 'keke' || slot.id === 'okada') height = viewH * 0.24 * s;
+    if (slot.id === 'danfo' || slot.id === 'ramp') height = viewH * 0.26 * s;
+    if (slot.id === 'danfo-side') height = viewH * 0.16 * s;
+    if (slot.id === 'keke' || slot.id === 'okada') height = viewH * 0.22 * s;
     if (slot.id === 'bridge') height = viewH * 0.1 * s;
     if (slot.kind === 'bld' || slot.id === 'palm') height = viewH * 0.36 * s;
     var lift = 0;
     if (slot.kind === 'runner') {
-      if (snap.riding) lift = height * 0.62;
+      if (snap.riding) lift = viewH * 0.2 * s;
       else if (snap.gliderT > 0) lift = height * 0.7;
       else lift = (snap.jumpH || 0) * height * 0.85;
       if (snap.rideT > 0) lift = height * 0.22;
@@ -1124,12 +1233,30 @@
     if (slot.kind === 'pick' && !snap.reduceMotion) foot -= Math.sin((snap.time || 0) * 4 + z) * 8 * s;
     if (slot.kind !== 'bld') groundShadow(x, y, height, lift / Math.max(1, height));
     if (slot.kind === 'runner' && snap.rideT > 0) blit('okada', x, y, height * 0.7, far);
+    if (slot.kind === 'runner' && snap.riding) {
+      var deck = height * 0.5;
+      blit('roof', x, foot + deck * 0.22, deck, false);
+    }
     if (slot.kind === 'runner' && snap.gliderT > 0) blit('wings', x, foot - height * 0.45, height * 0.36, false);
     var key = spriteFor(slot, snap);
     var drawn = blit(key, x, foot, height, far && slot.kind !== 'runner');
-    if (night && (slot.id === 'danfo' || slot.id === 'ramp' || slot.id === 'keke' || slot.id === 'okada')) {
-      ctx.drawImage(sprites.tail, x - drawn * 0.28, foot - height * 0.28, drawn * 0.16, drawn * 0.16);
-      ctx.drawImage(sprites.tail, x + drawn * 0.12, foot - height * 0.28, drawn * 0.16, drawn * 0.16);
+    if (night && (slot.id === 'danfo' || slot.id === 'ramp' || slot.id === 'keke' || slot.id === 'okada' || slot.id === 'danfo-side')) {
+      ctx.save();
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.moveTo(x - drawn * 0.12, foot - height * 0.78);
+      ctx.lineTo(x - drawn * 0.42, foot - height * 1.25);
+      ctx.lineTo(x, foot - height * 1.05);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + drawn * 0.12, foot - height * 0.78);
+      ctx.lineTo(x + drawn * 0.42, foot - height * 1.25);
+      ctx.lineTo(x, foot - height * 1.05);
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(sprites.tail, x - drawn * 0.28, foot - height * 0.22, drawn * 0.16, drawn * 0.16);
+      ctx.drawImage(sprites.tail, x + drawn * 0.12, foot - height * 0.22, drawn * 0.16, drawn * 0.16);
     }
     if (slot.kind === 'runner') drawRunnerFx(snap, x, foot, height, drawn);
   }
@@ -1159,20 +1286,24 @@
 
   function drawBoard(board, z, s) {
     var wide = board.format === 'banner-4x1';
-    var width = roadHalf * 2 * s * (wide ? 0.96 : 0.72);
-    var height = width * (wide ? 0.28 : 0.48);
+    var span = roadHalf * 2 * s;
+    var width = span * (wide ? 0.9 : 0.74);
+    var height = Math.min(width * (wide ? 0.2 : 0.28), viewH * 0.1 * s);
     var yGround = yAt(z);
-    var y = yGround - viewH * 0.34 * s;
+    var y = yGround - viewH * 0.52 * s - height;
     var x = cx - width / 2;
     board.rect.x = x;
     board.rect.y = y;
     board.rect.w = width;
     board.rect.h = height;
-    ctx.fillStyle = '#e5e7eb';
-    ctx.fillRect(xAt(z, 0) - 4, y + height, 8, yGround - (y + height));
-    ctx.fillRect(xAt(z, 2) - 4, y + height, 8, yGround - (y + height));
+    var left = cx - roadHalf * s;
+    var right = cx + roadHalf * s;
+    var post = Math.max(0, yGround - (y + height));
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(left - 3, y + height, 6, post);
+    ctx.fillRect(right - 3, y + height, 6, post);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(x - 6, y - 6, width + 12, height + 12);
+    ctx.fillRect(x - 4, y - 4, width + 8, height + 8);
     var img = board.tex;
     if (!(img && img.complete && img.naturalWidth)) img = sprites[wide ? 'banner' : 'board'];
     if (img) ctx.drawImage(img, x, y, width, height);
@@ -1260,7 +1391,7 @@
     if (!snap.reduceMotion && snap.shake > 0) {
       ctx.translate(Math.sin((snap.time || 0) * 40) * snap.shake * 6, 0);
     }
-    drawRoad(snap.scroll || 0, biome.road);
+    drawRoad(snap.scroll || 0, biome);
     layout(snap.scroll || 0);
     var list = snap.obstacles || [];
     var i;
@@ -1281,13 +1412,19 @@
     if (!playing && presentation.legendId) {
       var hero = sprites[presentation.legendId + ':front'];
       if (hero) {
-        var hh = viewH * 0.38;
+        var hz = 5.5;
+        var hs = scaleAt(hz);
+        var hh = viewH * 0.3 * hs;
         var hw = hh * (hero.width / hero.height);
         var hx = cx;
-        var hy = viewH * 0.62;
-        groundShadow(hx, hy, hh, 0);
+        var hy = yAt(hz);
+        groundShadow(hx, hy, hh * 0.7, 0);
         ctx.drawImage(hero, hx - hw / 2, hy - hh, hw, hh);
       }
+    }
+    if (night) {
+      ctx.fillStyle = 'rgba(18, 36, 72, 0.16)';
+      ctx.fillRect(0, 0, viewW, viewH);
     }
     if (snap.fog) {
       ctx.fillStyle = 'rgba(214,206,186,0.22)';
@@ -1369,6 +1506,7 @@
       scenery.push({ home: 14 + i * 12, lane: 2.95, kind: 'bld', id: 'bd', ref: (i + 2) % 5, z: 0 });
       scenery.push({ home: 10 + i * 12, lane: -1.35, kind: 'ob', id: 'palm', ref: null, z: 0 });
       scenery.push({ home: 20 + i * 12, lane: 3.35, kind: 'ob', id: 'person', ref: i, z: 0 });
+      if (i % 2 === 0) scenery.push({ home: 18 + i * 18, lane: -0.62, kind: 'ob', id: 'danfo-side', ref: null, z: 0 });
     }
     boards = [
       { home: 22, format: 'billboard-16x9', rect: { x: 0, y: 0, w: 0, h: 0 }, seen: 0, counted: false, ad: null, tex: null, z: 0 },
