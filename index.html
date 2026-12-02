@@ -33,11 +33,13 @@
                 <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause">II</button>
             </div>
             <div class="hud-row">
-                <div id="power-chip" class="power-chip"></div>
-                <div id="hud-biome" class="power-chip"></div>
+                <div id="buff" class="buff hidden" aria-hidden="true">
+                    <span id="buff-ring"></span>
+                    <span id="buff-icon">⚡</span>
+                </div>
                 <button id="ult-btn" class="ult" type="button">
                     <span id="ult-meter"></span>
-                    <span id="ult-label">Ultimate</span>
+                    <span id="ult-label">Ult</span>
                 </button>
                 <button id="btn-ride" class="mini" type="button">Okada</button>
                 <button id="btn-glider" class="mini" type="button">Glide</button>
@@ -80,6 +82,7 @@
                     <button id="btn-settings" class="bubble" type="button">Settings</button>
                 </div>
                 <p id="daily-blurb" class="fine"></p>
+                <p id="headstart-note" class="fine">You start with a Headstart. The first 350m is protected.</p>
             </div>
         </section>
 

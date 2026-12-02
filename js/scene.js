@@ -22,6 +22,17 @@
   var loader = null;
   var boardMat = null;
   var bannerMat = null;
+  var shieldMat = null;
+  var horseGeo = null;
+  var magnetMat = null;
+  var badgeGeo = null;
+  var badgeMat = null;
+  var wingMat = null;
+  var springMat = null;
+  var shared = null;
+  var poolCursor = null;
+  var pickupMeshes = null;
+  var pickupCount = null;
   var sun = null;
   var hemi = null;
   var fog = null;
@@ -30,6 +41,8 @@
   var lastBiome = -1;
   var ready = false;
   var LANE = 1.82;
+  var PICK_KINDS = ['naira', 'jollof', 'pmagnet', 'pshield', 'pdouble', 'pspring', 'pglider'];
+  var skyColor = null;
 
   var _v = null;
   var _look = null;
@@ -40,10 +53,10 @@
   var _scl = null;
 
   var BIOMES = [
-    { fog: 0xc4844a, sun: 0xffb15a, skyTop: '#16324a', skyBot: '#ffb15a', hemi: 0xffe0b0, name: 'Lagos Golden Hour' },
-    { fog: 0x8d8474, sun: 0xf0d2a0, skyTop: '#3d4a3a', skyBot: '#c4b49a', hemi: 0xe7d7b8, name: 'Abeokuta Olumo Rock' },
-    { fog: 0xd9d2c3, sun: 0xfff1d0, skyTop: '#c8c2b4', skyBot: '#f3ead6', hemi: 0xf5efe2, name: 'Zazzau Harmattan' },
-    { fog: 0x0b1c3a, sun: 0x7dd3fc, skyTop: '#020617', skyBot: '#12324a', hemi: 0x38bdf8, name: 'Lagos Neon Night' }
+    { fog: 0xf0d7a8, sun: 0xffc56b, skyTop: '#2a4a66', skyBot: '#ffc56b', hemi: 0xfff4e0, ground: 0xc4b49a, near: 28, far: 110, name: 'Lagos Golden Hour' },
+    { fog: 0xd9d0c0, sun: 0xffe0b0, skyTop: '#4d5c48', skyBot: '#e7d7c0', hemi: 0xfff0d8, ground: 0xb7aa96, near: 26, far: 100, name: 'Abeokuta Olumo Rock' },
+    { fog: 0xefe6d4, sun: 0xfff6df, skyTop: '#d5d0c4', skyBot: '#f7f1e4', hemi: 0xfff8ee, ground: 0xd9d0c0, near: 22, far: 90, name: 'Zazzau Harmattan' },
+    { fog: 0x2a3c55, sun: 0xfff3d0, skyTop: '#0b1220', skyBot: '#1e3a5f', hemi: 0xffe7c2, ground: 0x6b5a48, near: 18, far: 80, name: 'Lagos Neon Night' }
   ];
 
   function canvasTex(w, h, draw, repeatY) {
@@ -73,7 +86,7 @@
   function addMesh(parent, geo, material, x, y, z) {
     var mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, y, z);
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     parent.add(mesh);
     return mesh;
   }
@@ -147,17 +160,18 @@
   }
 
   function paintRoad(ctx, w, h) {
-    ctx.fillStyle = '#2a3038';
+    ctx.fillStyle = '#c5ced6';
     ctx.fillRect(0, 0, w, h);
-    for (var i = 0; i < 400; i++) {
-      ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.05) + ')';
-      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    ctx.fillStyle = '#b0bac4';
+    for (var i = 0; i < 180; i++) ctx.fillRect((i * 37) % w, (i * 53) % h, 3, 2);
+    ctx.fillStyle = '#f8fafc';
+    for (var y = 0; y < h; y += 64) {
+      ctx.fillRect(w * 0.33 - 3, y, 5, 28);
+      ctx.fillRect(w * 0.66 - 2, y, 5, 28);
     }
-    ctx.fillStyle = '#ffd026';
-    for (var y = 0; y < h; y += 48) {
-      ctx.fillRect(w * 0.33, y, 6, 26);
-      ctx.fillRect(w * 0.66, y, 6, 26);
-    }
+    ctx.fillStyle = '#f5c400';
+    ctx.fillRect(6, 0, 7, h);
+    ctx.fillRect(w - 13, 0, 7, h);
   }
 
   function paintSky(biome) {
@@ -264,10 +278,33 @@
       addMesh(rig.head, new THREE.BoxGeometry(0.28, 0.04, 0.22), chain, 0, 0.12, 0);
     }
 
+    var fx = new THREE.Group();
+    rig.fxShield = new THREE.Mesh(new THREE.SphereGeometry(0.92, 10, 8), shieldMat);
+    rig.fxShield.position.y = 1.05;
+    rig.fxShield.visible = false;
+    fx.add(rig.fxShield);
+    rig.fxMagnet = new THREE.Mesh(horseGeo, magnetMat);
+    rig.fxMagnet.position.set(0, 1.72, -0.2);
+    rig.fxMagnet.visible = false;
+    fx.add(rig.fxMagnet);
+    rig.fxBadge = new THREE.Mesh(badgeGeo, badgeMat);
+    rig.fxBadge.position.set(0, 1.15, -0.28);
+    rig.fxBadge.visible = false;
+    fx.add(rig.fxBadge);
+    rig.fxWings = new THREE.Group();
+    addMesh(rig.fxWings, new THREE.BoxGeometry(0.55, 0.08, 0.28), wingMat, -0.55, 1.15, -0.15);
+    addMesh(rig.fxWings, new THREE.BoxGeometry(0.55, 0.08, 0.28), wingMat, 0.55, 1.15, -0.15);
+    rig.fxWings.visible = false;
+    fx.add(rig.fxWings);
+    rig.fxSprings = new THREE.Group();
+    addMesh(rig.fxSprings, new THREE.BoxGeometry(0.16, 0.08, 0.26), springMat, -0.12, 0.12, -0.12);
+    addMesh(rig.fxSprings, new THREE.BoxGeometry(0.16, 0.08, 0.26), springMat, 0.12, 0.12, -0.12);
+    rig.fxSprings.visible = false;
+    fx.add(rig.fxSprings);
+    rig.root.add(fx);
     rig.root.userData.rig = rig;
     scene.add(rig.root);
     rigs[legend.id] = rig;
-    tryLoad(legend.id, rig);
     return rig;
   }
 
@@ -305,28 +342,27 @@
 
   function makeDanfo(long) {
     var group = new THREE.Group();
-    var paint = mat(0xffffff, 0.48, 0.08, canvasTex(256, 128, paintDanfo));
-    var len = long ? 7.2 : 3.5;
-    var body = addMesh(group, new THREE.BoxGeometry(1.5, 1.7, len), paint, 0, 1.15, -len / 2);
+    var len = long ? 7.4 : 3.6;
+    var body = addMesh(group, shared.busBody, shared.yellow, 0, 1.05, -len / 2);
+    body.scale.set(1, 1, len / 3.6);
     body.castShadow = true;
-    addMesh(group, new THREE.BoxGeometry(1.52, 0.16, len), mat(0x111827, 0.6, 0.1), 0, 1.25, -len / 2);
-    var glass = mat(0x0ea5e9, 0.15, 0.4);
-    addMesh(group, new THREE.BoxGeometry(1.2, 0.38, len * 0.7), glass, 0, 1.55, -len / 2);
-    var wheel = new THREE.CylinderGeometry(0.28, 0.28, 0.18, 12);
-    wheel.rotateZ(Math.PI / 2);
-    var rubber = mat(0x111827, 0.7, 0.1);
-    addMesh(group, wheel, rubber, -0.7, 0.28, -0.6);
-    addMesh(group, wheel, rubber, 0.7, 0.28, -0.6);
-    addMesh(group, wheel, rubber, -0.7, 0.28, -len + 0.6);
-    addMesh(group, wheel, rubber, 0.7, 0.28, -len + 0.6);
-    var lamp = mat(0xfff4c4, 0.3, 0.1);
-    lamp.emissive = new THREE.Color(0xfff4c4);
-    lamp.emissiveIntensity = 1.4;
-    addMesh(group, new THREE.SphereGeometry(0.08, 8, 8), lamp, -0.4, 0.7, 0.05);
-    addMesh(group, new THREE.SphereGeometry(0.08, 8, 8), lamp, 0.4, 0.7, 0.05);
+    var stripe = addMesh(group, shared.busStripe, shared.black, 0, 1.18, -len / 2);
+    stripe.scale.set(1, 1, len / 3.6);
+    var rack = addMesh(group, shared.rack, shared.black, 0, 1.92, -len / 2);
+    rack.scale.set(1, 1, (len - 0.5) / 3.2);
+    addMesh(group, shared.window, shared.glass, 0, 1.48, -len * 0.35);
+    addMesh(group, shared.window, shared.glass, 0, 1.48, -len * 0.7);
+    addMesh(group, shared.wheel, shared.rubber, -0.72, 0.3, -0.55);
+    addMesh(group, shared.wheel, shared.rubber, 0.72, 0.3, -0.55);
+    addMesh(group, shared.wheel, shared.rubber, -0.72, 0.3, -len + 0.55);
+    addMesh(group, shared.wheel, shared.rubber, 0.72, 0.3, -len + 0.55);
+    addMesh(group, shared.lampGeo, shared.tail, -0.42, 0.72, 0.06);
+    addMesh(group, shared.lampGeo, shared.tail, 0.42, 0.72, 0.06);
+    addMesh(group, shared.lampGeo, shared.lamp, -0.42, 0.72, -len - 0.02);
+    addMesh(group, shared.lampGeo, shared.lamp, 0.42, 0.72, -len - 0.02);
     if (long) {
-      var wedge = addMesh(group, new THREE.BoxGeometry(1.45, 0.18, 1.4), mat(0x111827, 0.5, 0.2), 0, 0.7, -0.2);
-      wedge.rotation.x = -0.55;
+      var wedge = addMesh(group, shared.wedge, shared.black, 0, 0.95, -0.2);
+      wedge.rotation.x = -0.62;
     }
     group.userData.kind = long ? 'ramp' : 'danfo';
     group.visible = false;
@@ -337,16 +373,21 @@
   function makeSimple(kind) {
     var group = new THREE.Group();
     if (kind === 'keke') {
-      addMesh(group, new THREE.BoxGeometry(1.35, 1.15, 2.1), mat(0xf5c400, 0.45, 0.1), 0, 0.85, -1);
-      addMesh(group, new THREE.BoxGeometry(1.2, 0.7, 1.1), mat(0x16a34a, 0.4, 0.05), 0, 1.15, -0.7);
-      addMesh(group, new THREE.CylinderGeometry(0.26, 0.26, 0.16, 10), mat(0x111, 0.7, 0), 0.7, 0.26, -0.4).rotateZ(Math.PI / 2);
-      addMesh(group, new THREE.CylinderGeometry(0.26, 0.26, 0.16, 10), mat(0x111, 0.7, 0), -0.7, 0.26, -0.4).rotateZ(Math.PI / 2);
+      addMesh(group, shared.kekeBody, shared.yellow, 0, 0.62, -1.05);
+      addMesh(group, shared.kekeCanopy, shared.green, 0, 1.35, -0.85);
+      addMesh(group, shared.kekeCabin, shared.kekeGlass, 0, 1.05, -0.7);
+      addMesh(group, shared.wheel, shared.rubber, -0.62, 0.28, -0.45);
+      addMesh(group, shared.wheel, shared.rubber, 0.62, 0.28, -0.45);
+      addMesh(group, shared.wheel, shared.rubber, 0, 0.28, -1.85);
+      addMesh(group, shared.lampGeo, shared.lamp, 0, 0.55, -2.05);
     } else if (kind === 'okada') {
-      addMesh(group, new THREE.BoxGeometry(0.35, 0.35, 1.5), mat(0xf5c400, 0.4, 0.2), 0, 0.55, -0.6);
-      addMesh(group, new THREE.TorusGeometry(0.28, 0.06, 6, 10), mat(0x111, 0.6, 0.1), 0, 0.28, 0.1);
-      addMesh(group, new THREE.TorusGeometry(0.28, 0.06, 6, 10), mat(0x111, 0.6, 0.1), 0, 0.28, -1.2);
-      addMesh(group, new THREE.SphereGeometry(0.16, 10, 8), mat(0x8d5a3c, 0.55, 0), 0, 0.95, -0.5);
-      addMesh(group, new THREE.BoxGeometry(0.28, 0.16, 0.28), mat(0x111827, 0.5, 0.1), 0, 1.12, -0.5);
+      group.scale.setScalar(1.25);
+      addMesh(group, shared.bikeFrame, shared.yellow, 0, 0.62, -0.7);
+      addMesh(group, shared.bikeWheel, shared.rubber, 0, 0.32, 0.15);
+      addMesh(group, shared.bikeWheel, shared.rubber, 0, 0.32, -1.45);
+      addMesh(group, shared.rider, shared.riderMat, 0, 0.95, -0.55);
+      addMesh(group, shared.helmet, shared.black, 0, 1.28, -0.55);
+      addMesh(group, shared.lampGeo, shared.lamp, 0, 0.7, -1.7);
     } else if (kind === 'generator') {
       addMesh(group, new THREE.BoxGeometry(0.9, 0.7, 0.7), mat(0x3f4d46, 0.6, 0.2), 0, 0.4, -0.3);
       addMesh(group, new THREE.BoxGeometry(0.22, 0.28, 0.22), mat(0xff5a36, 0.45, 0.15), 0.28, 0.85, -0.2);
@@ -379,15 +420,15 @@
 
   function makeBoard(wide) {
     var group = new THREE.Group();
-    var w = wide ? 5.4 : 4.6;
-    var h = wide ? 1.35 : 2.6;
-    var frame = addMesh(group, new THREE.BoxGeometry(w + 0.18, h + 0.18, 0.12), mat(0xf8fafc, 0.4, 0.15), 0, h / 2 + 1.8, 0);
-    frame.castShadow = true;
+    var w = wide ? 6.6 : 6.2;
+    var h = wide ? 1.7 : 3.5;
+    var y = h / 2 + 1.35;
+    addMesh(group, new THREE.BoxGeometry(w + 0.28, h + 0.28, 0.16), shared.frameMat, 0, y, 0);
     var face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), (wide ? bannerMat : boardMat).clone());
-    face.position.y = h / 2 + 1.8;
-    face.position.z = 0.07;
+    face.position.set(0, y, 0.1);
     group.add(face);
-    addMesh(group, new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8), mat(0x334155, 0.5, 0.3), 0, 1.1, 0);
+    addMesh(group, shared.post, shared.frameMat, -w * 0.32, 1.15, 0);
+    addMesh(group, shared.post, shared.frameMat, w * 0.32, 1.15, 0);
     group.userData.face = face;
     group.userData.seen = 0;
     group.userData.counted = false;
@@ -422,12 +463,70 @@
   }
 
   function buildWorld() {
-    roadMat = mat(0xffffff, 0.86, 0.02, canvasTex(128, 512, paintRoad, 24));
-    var road = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 180), roadMat);
+    shieldMat = new THREE.MeshLambertMaterial({ color: 0x22c55e, transparent: true, opacity: 0.34, depthWrite: false });
+    horseGeo = new THREE.TorusGeometry(0.16, 0.045, 6, 10, Math.PI * 1.35);
+    magnetMat = new THREE.MeshLambertMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.35 });
+    badgeGeo = new THREE.CircleGeometry(0.16, 12);
+    badgeMat = new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, function (ctx, w, h) {
+      ctx.fillStyle = '#ffd026';
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, w / 2 - 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e1b08';
+      ctx.font = '700 72px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('2×', w / 2, h / 2 + 4);
+    }), side: THREE.DoubleSide });
+    wingMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.25 });
+    springMat = new THREE.MeshLambertMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.4 });
+    shared = {
+      yellow: mat(0xffffff, 0.5, 0, canvasTex(256, 128, paintDanfo)),
+      black: mat(0x111827, 0.65, 0.05),
+      rubber: mat(0x1c1917, 0.85, 0),
+      glass: mat(0x1e3a5f, 0.25, 0.1),
+      green: mat(0x15803d, 0.5, 0.02),
+      kekeGlass: mat(0xdbeafe, 0.35, 0.05),
+      riderMat: mat(0x8d5a3c, 0.6, 0),
+      frameMat: mat(0xf8fafc, 0.45, 0.08),
+      busBody: new THREE.BoxGeometry(1.55, 1.45, 3.6),
+      busStripe: new THREE.BoxGeometry(1.6, 0.2, 3.6),
+      rack: new THREE.BoxGeometry(1.35, 0.1, 3.2),
+      window: new THREE.BoxGeometry(1.2, 0.42, 0.9),
+      wedge: new THREE.BoxGeometry(1.4, 0.12, 1.7),
+      wheel: new THREE.CylinderGeometry(0.3, 0.3, 0.16, 8),
+      lampGeo: new THREE.SphereGeometry(0.09, 8, 6),
+      kekeBody: new THREE.BoxGeometry(1.25, 0.55, 2.15),
+      kekeCanopy: new THREE.BoxGeometry(1.35, 0.12, 1.45),
+      kekeCabin: new THREE.BoxGeometry(1.15, 0.55, 1.15),
+      bikeFrame: new THREE.BoxGeometry(0.28, 0.32, 1.7),
+      bikeWheel: new THREE.TorusGeometry(0.34, 0.07, 6, 10),
+      rider: new THREE.BoxGeometry(0.36, 0.48, 0.28),
+      helmet: new THREE.SphereGeometry(0.18, 8, 6),
+      post: new THREE.CylinderGeometry(0.07, 0.07, 2.3, 6)
+    };
+    shared.wheel.rotateZ(Math.PI / 2);
+    shared.lamp = mat(0xfff6d0, 0.4, 0);
+    shared.lamp.emissive = new THREE.Color(0xfff4c4);
+    shared.lamp.emissiveIntensity = 0.65;
+    shared.tail = mat(0xdc2626, 0.45, 0);
+    shared.tail.emissive = new THREE.Color(0xb91c1c);
+    shared.tail.emissiveIntensity = 0.55;
+    roadMat = mat(0xffffff, 0.9, 0, canvasTex(128, 512, paintRoad, 20));
+    var road = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 180), roadMat);
     road.rotation.x = -Math.PI / 2;
     road.position.z = -50;
     road.receiveShadow = true;
     scene.add(road);
+    var kerbMat = mat(0xe7e0d4, 0.92, 0);
+    var kerbL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 180), kerbMat);
+    kerbL.position.set(-3.7, 0.08, -50);
+    kerbL.receiveShadow = true;
+    scene.add(kerbL);
+    var kerbR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 180), kerbMat);
+    kerbR.position.set(3.7, 0.08, -50);
+    kerbR.receiveShadow = true;
+    scene.add(kerbR);
     var shoulder = new THREE.Mesh(new THREE.PlaneGeometry(28, 180), mat(0x3a3228, 0.95, 0));
     shoulder.rotation.x = -Math.PI / 2;
     shoulder.position.y = -0.02;
@@ -514,12 +613,31 @@
       billboards.push(banner);
     }
 
-    var coinGeo = new THREE.TorusGeometry(0.22, 0.07, 8, 14);
-    coins = new THREE.InstancedMesh(coinGeo, mat(0xffd026, 0.35, 0.65), 24);
-    coins.material.emissive = new THREE.Color(0xffd026);
-    coins.material.emissiveIntensity = 0.35;
-    coins.count = 0;
-    scene.add(coins);
+    poolCursor = { danfo: 0, ramp: 0, keke: 0, okada: 0, generator: 0, barrier: 0, cone: 0, pothole: 0, bridge: 0 };
+    pickupCount = { naira: 0, jollof: 0, pmagnet: 0, pshield: 0, pdouble: 0, pspring: 0, pglider: 0 };
+    var coinMat = mat(0xffd026, 0.4, 0);
+    coinMat.emissive = new THREE.Color(0xffd026);
+    coinMat.emissiveIntensity = 0.45;
+    var jollofMat = new THREE.MeshLambertMaterial({ color: 0xff5a36, emissive: 0xc2410c, emissiveIntensity: 0.35 });
+    var shieldPick = new THREE.MeshLambertMaterial({ color: 0x22c55e, emissive: 0x166534, emissiveIntensity: 0.45, transparent: true, opacity: 0.8 });
+    var springPick = new THREE.MeshLambertMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.4 });
+    var kiteMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35 });
+    function picks(geo, material) {
+      var mesh = new THREE.InstancedMesh(geo, material, 16);
+      mesh.count = 0;
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return mesh;
+    }
+    pickupMeshes = {
+      naira: picks(new THREE.TorusGeometry(0.22, 0.07, 6, 12), coinMat),
+      jollof: picks(new THREE.SphereGeometry(0.22, 8, 6), jollofMat),
+      pmagnet: picks(horseGeo, magnetMat),
+      pshield: picks(new THREE.SphereGeometry(0.28, 8, 6), shieldPick),
+      pdouble: picks(new THREE.CircleGeometry(0.24, 12), badgeMat),
+      pspring: picks(new THREE.BoxGeometry(0.42, 0.12, 0.22), springPick),
+      pglider: picks(new THREE.OctahedronGeometry(0.28, 0), kiteMat)
+    };
 
     window.NLR.LEGENDS.forEach(buildRunner);
   }
@@ -529,9 +647,12 @@
     lastBiome = index;
     var biome = BIOMES[index] || BIOMES[0];
     fog.color.setHex(biome.fog);
-    scene.background = fog.color;
+    fog.near = biome.near;
+    fog.far = biome.far;
+    skyColor.set(biome.skyTop);
     sun.color.setHex(biome.sun);
     hemi.color.setHex(biome.hemi);
+    hemi.groundColor.setHex(biome.ground);
     if (skyMat.userData.sky) {
       skyMat.map = paintSky(biome);
       skyMat.needsUpdate = true;
@@ -577,8 +698,16 @@
     rig.root.rotation.x = snap.sliding ? 1.05 : 0;
     rig.root.rotation.z = reduce ? 0 : (snap.lane - snap.laneT) * 0.18;
     if (snap.phase === 'over') rig.root.rotation.z = 0.7;
-    if (presentation.screen === 'select' && !playing) rig.root.rotation.y = Math.sin(clockTime * 0.6) * 0.4;
-    else rig.root.rotation.y = 0;
+    var away = Math.PI;
+    if (presentation.screen === 'select' && !playing) away += Math.sin(clockTime * 0.5) * 0.35;
+    rig.root.rotation.y = away;
+    if (rig.fxShield) {
+      rig.fxShield.visible = playing && !!snap.shieldOn;
+      rig.fxMagnet.visible = playing && (snap.magnetT > 0 || (snap.legend && snap.legend.power === 'magnet'));
+      rig.fxBadge.visible = playing && (snap.doubleT > 0 || (snap.legend && snap.legend.power === 'double'));
+      rig.fxWings.visible = playing && snap.gliderT > 0;
+      rig.fxSprings.visible = playing && snap.springT > 0;
+    }
   }
 
   function wrapProp(obj, span) {
@@ -605,52 +734,73 @@
     }
 
     var active = snap.legend && rigs[snap.legend.id] ? rigs[snap.legend.id].root.position : _v.set(0, 0, 0);
+    var roof = playing && snap.riding ? 1 : 0;
+    var glide = playing && snap.gliderT > 0 ? 1 : 0;
     var camX = playing ? active.x * 0.55 : 0;
-    var camY = playing ? 3.15 : 2.35;
-    var camZ = playing ? 6.1 : 4.4;
+    var camY = playing ? 3.2 + roof * 2.35 + glide * 1.5 : 2.35;
+    var camZ = playing ? 6.15 + roof * 2.6 + glide * 1.2 : 4.4;
     camera.position.x += (camX - camera.position.x) * 0.12;
     camera.position.y += (camY - camera.position.y) * 0.08;
     camera.position.z += (camZ - camera.position.z) * 0.08;
-    _look.set(playing ? active.x * 0.25 : 0, playing ? 1.15 : 1.05, playing ? -11 : -2);
+    _look.set(playing ? active.x * 0.25 : 0, (playing ? 1.2 : 1.05) + roof * 1.7 + glide * 1.1, playing ? -11 : -2);
     camera.lookAt(_look);
 
     var kind;
-    var cursor = {};
-    for (kind in obstaclePools) cursor[kind] = 0;
+    poolCursor.danfo = 0;
+    poolCursor.ramp = 0;
+    poolCursor.keke = 0;
+    poolCursor.okada = 0;
+    poolCursor.generator = 0;
+    poolCursor.barrier = 0;
+    poolCursor.cone = 0;
+    poolCursor.pothole = 0;
+    poolCursor.bridge = 0;
     var list = snap.obstacles || [];
     for (var i = 0; i < list.length; i++) {
       var ob = list[i];
       kind = obstaclePools[ob.kind] ? ob.kind : 'danfo';
       var pool = obstaclePools[kind];
-      var mesh = pool[cursor[kind]++];
+      var mesh = pool[poolCursor[kind]++];
       if (!mesh) continue;
       mesh.visible = true;
       mesh.position.set((ob.lane - 1) * LANE, ob.kind === 'pothole' ? 0.03 : 0, -ob.z);
     }
     for (kind in obstaclePools) {
-      for (var h = cursor[kind]; h < obstaclePools[kind].length; h++) obstaclePools[kind][h].visible = false;
+      for (var h = poolCursor[kind]; h < obstaclePools[kind].length; h++) obstaclePools[kind][h].visible = false;
     }
 
     var picks = snap.pickups || [];
-    var shown = 0;
-    for (var p = 0; p < picks.length && shown < 24; p++) {
+    pickupCount.naira = 0;
+    pickupCount.jollof = 0;
+    pickupCount.pmagnet = 0;
+    pickupCount.pshield = 0;
+    pickupCount.pdouble = 0;
+    pickupCount.pspring = 0;
+    pickupCount.pglider = 0;
+    for (var p = 0; p < picks.length; p++) {
       if (picks[p].got) continue;
+      var pk = pickupMeshes[picks[p].kind] ? picks[p].kind : 'naira';
+      var pi = pickupCount[pk];
+      if (pi >= 16) continue;
+      pickupCount[pk] = pi + 1;
       _scl.set(1, 1, 1);
-      _euler.set(Math.PI / 2, clockTime * 2 + p, 0);
+      _euler.set(pk === 'pdouble' || pk === 'naira' ? Math.PI / 2 : 0, clockTime * 2 + p, 0);
       _quat.setFromEuler(_euler);
-      _v.set((picks[p].lane - 1) * LANE, 0.85 + Math.sin(clockTime * 4 + p) * 0.08, -picks[p].z);
+      _v.set((picks[p].lane - 1) * LANE, 0.95 + Math.sin(clockTime * 4 + p) * 0.08, -picks[p].z);
       _mat.compose(_v, _quat, _scl);
-      coins.setMatrixAt(shown, _mat);
-      shown += 1;
+      pickupMeshes[pk].setMatrixAt(pi, _mat);
     }
-    coins.count = shown;
-    if (shown) coins.instanceMatrix.needsUpdate = true;
+    for (var pn = 0; pn < PICK_KINDS.length; pn++) {
+      var pmesh = pickupMeshes[PICK_KINDS[pn]];
+      pmesh.count = pickupCount[PICK_KINDS[pn]];
+      if (pmesh.count) pmesh.instanceMatrix.needsUpdate = true;
+    }
 
     for (var u = 0; u < billboards.length; u++) {
       var prop = billboards[u];
       var recycled = wrapProp(prop, prop.userData.kind === 'palm' || prop.userData.kind === 'stall' ? 120 : 110);
       var side = prop.userData.side || 1;
-      var x = side * (prop.userData.format ? 5.6 : (prop.userData.kind === 'stall' ? 4.3 : 4.8));
+      var x = side * (prop.userData.format ? 4.15 : (prop.userData.kind === 'stall' ? 4.15 : 4.6));
       prop.position.set(x, 0, prop.userData.z);
       if (prop.userData.format) {
         prop.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
@@ -735,27 +885,29 @@
     try {
       reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (err) { reduce = false; }
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMapping = THREE.NoToneMapping;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     container.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
-    fog = new THREE.Fog(BIOMES[0].fog, 16, 78);
+    skyColor = new THREE.Color(BIOMES[0].skyTop);
+    scene.background = skyColor;
+    fog = new THREE.Fog(BIOMES[0].fog, BIOMES[0].near, BIOMES[0].far);
     scene.fog = fog;
     camera = new THREE.PerspectiveCamera(58, 1, 0.1, 140);
-    camera.position.set(0, 3.15, 6.1);
-    hemi = new THREE.HemisphereLight(0xffe0b0, 0x3a2a1a, 0.85);
+    camera.position.set(0, 3.2, 6.15);
+    hemi = new THREE.HemisphereLight(0xfff4e0, 0xc4b49a, 1.25);
     scene.add(hemi);
-    sun = new THREE.DirectionalLight(0xffb15a, 1.45);
-    sun.position.set(-8, 14, 8);
+    scene.add(new THREE.AmbientLight(0xfff8ee, 0.55));
+    sun = new THREE.DirectionalLight(0xffc56b, 1.55);
+    sun.position.set(-8, 16, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(512, 512);
     sun.shadow.camera.near = 2;
     sun.shadow.camera.far = 36;
     sun.shadow.camera.left = -12;
@@ -777,7 +929,12 @@
     if (window.MeshoptDecoder) loader.setMeshoptDecoder(window.MeshoptDecoder);
 
     buildWorld();
-    if (window.NLR.ads) window.NLR.ads.load();
+    if (window.NLR.ads && window.NLR.ads.load) {
+      window.NLR.ads.load().then(function () {
+        for (var i = 0; i < banners.length; i++) applyAd(banners[i]);
+      });
+    }
+    loadListedModels();
     ready = true;
     window.addEventListener('resize', resize);
     resize();
@@ -791,8 +948,23 @@
     if (!w || !h) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     renderer.setSize(w, h, false);
+  }
+
+  function loadListedModels() {
+    fetch('assets/models/manifest.json').then(function (res) {
+      if (!res.ok) return { files: [] };
+      return res.json();
+    }).then(function (data) {
+      var files = (data && data.files) || [];
+      var allow = {};
+      for (var i = 0; i < files.length; i++) allow[files[i]] = true;
+      var legends = window.NLR.LEGENDS || [];
+      for (var n = 0; n < legends.length; n++) {
+        if (allow[legends[n].id + '.glb'] && rigs[legends[n].id]) tryLoad(legends[n].id, rigs[legends[n].id]);
+      }
+    }).catch(function () {});
   }
 
   function setPresentation(screen, legendId) {

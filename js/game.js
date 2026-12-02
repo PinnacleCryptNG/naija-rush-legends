@@ -655,7 +655,7 @@
       date: run.date,
       fact: run.legend.fact || '',
       heritageJust: !!run.heritageJust,
-      canRevive: !run.revived && save.coins >= 15
+      canRevive: !run.revived && save.coins >= 40
     });
     emit('phase', { phase: phase });
   }
@@ -664,8 +664,8 @@
     if (!run || phase !== 'over' || run.revived) return false;
     var ok = false;
     window.NLR.storage.update(function (save) {
-      if (save.coins < 15) return;
-      save.coins -= 15;
+      if (save.coins < 40) return;
+      save.coins -= 40;
       ok = true;
     });
     if (!ok) return false;
@@ -733,8 +733,7 @@
       if (run.countdown <= 0) {
         phase = 'play';
         run.countdown = 0;
-        if (run.headstartDist) toast('Headstart!');
-        toast('Oya, make we run!');
+        if (run.headstartDist) toast('Headstart: first 350m is protected.');
         emit('phase', { phase: 'play' });
       }
       return;
@@ -955,6 +954,9 @@
       ultT: run ? run.ultT : 0,
       ultMeter: run ? run.ultMeter : 0,
       gliderT: run ? run.gliderT : 0,
+      magnetT: run ? run.magnetT : 0,
+      springT: run ? run.springT : 0,
+      doubleT: run ? run.doubleT : 0,
       gliderCd: run ? run.gliderCd : 0,
       rideT: run ? run.rideT : 0,
       biome: Math.floor((run ? run.distance : 0) / 500) % 4,

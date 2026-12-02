@@ -32,7 +32,7 @@ Cowries unlock a legend, and so does their milestone.
 | Funmilayo Ransome-Kuti | Magnet | Pioneer Roadster | 1,100 cowries or 1,400m |
 | Jaja of Opobo | Double score | Opobo Gold Vortex | 1,800 cowries or 6 missions |
 
-Drop a decimated GLB at `assets/models/<id>.glb` (`macaulay`, `moremi`, `funmilayo`, `amina`, `jaja`). The game loads it with the vendored GLTF, Draco, and meshopt decoders. If the file is missing, a procedural stand-in is used. Keep each GLB under about 5MB (decimate and compress). A million-triangle export will not hold 60fps on a phone.
+Drop a decimated GLB at `assets/models/<id>.glb` and add that filename to the `files` array in `assets/models/manifest.json`. The game only requests files named there, so a missing model does not 404. Loaders for glTF, Draco, and meshopt are vendored. If a legend is not listed, the procedural stand-in stays. Keep each GLB under about 5MB. A million-triangle export will not hold 60fps on a phone.
 
 ## Heritage missions and the market
 

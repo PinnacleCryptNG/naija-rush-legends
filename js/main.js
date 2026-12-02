@@ -61,6 +61,7 @@
     var today = window.NLR.daily.today();
     var mod = window.NLR.daily.modFor(today);
     $('daily-blurb').textContent = 'Today: ' + mod.name + ' · best ' + format(save.dailyBest[today] || 0);
+    $('headstart-note').classList.toggle('hidden', !(save.headstarts > 0));
     $('set-radio').textContent = window.NLR.audio.trackName();
     $('missions-mult').textContent = 'Sets cleared: ' + (save.heritage || 0) + ' · each 3 missions adds +1x';
     syncMute(save.mute);
@@ -373,7 +374,7 @@
         if (type === 'start') {
           show('hud');
           var banner = $('intro-banner');
-          banner.textContent = data.legend.intro + ' ' + (data.mod ? data.mod.name + '. ' : '') + data.legend.ultName + '.';
+          banner.textContent = data.legend.name + ' · ' + data.legend.ultName;
           banner.classList.remove('hidden');
           setTimeout(function () { banner.classList.add('hidden'); }, 3600);
         }
@@ -397,8 +398,19 @@
           var coins = format(snap.coinsRun);
           if ($('hud-coins').textContent !== coins) $('hud-coins').textContent = coins;
           $('hud-mult').textContent = (Math.round(snap.mult * 10) / 10) + 'x';
-          $('power-chip').textContent = snap.legend ? snap.legend.powerName : '';
-          if (window.NLR.scene) $('hud-biome').textContent = window.NLR.scene.biomeName(snap.biome || 0);
+          var buff = $('buff');
+          var icon = '';
+          var frac = 0;
+          if (snap.gliderT > 0) { icon = '🪁'; frac = snap.gliderT / 8; }
+          else if (snap.magnetT > 0) { icon = '🧲'; frac = snap.magnetT / 8; }
+          else if (snap.doubleT > 0) { icon = '2×'; frac = snap.doubleT / 8; }
+          else if (snap.springT > 0) { icon = '👟'; frac = snap.springT / 8; }
+          else if (snap.shieldOn) { icon = '🟢'; frac = 1; }
+          if (icon) {
+            buff.classList.remove('hidden');
+            $('buff-icon').textContent = icon;
+            $('buff-ring').style.setProperty('--p', String(Math.round(frac * 100)));
+          } else buff.classList.add('hidden');
           var meter = $('ult-meter');
           var width = snap.ultT > 0 ? Math.max(0, snap.ultT / 6) : (snap.ultMeter || 0);
           meter.style.width = Math.round(width * 100) + '%';

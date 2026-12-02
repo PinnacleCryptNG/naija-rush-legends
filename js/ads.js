@@ -13,8 +13,21 @@
     });
   }
 
+  function lagosDay() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Lagos',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    } catch (err) {
+      return new Date().toISOString().slice(0, 10);
+    }
+  }
+
   function live() {
-    var day = new Date().toISOString().slice(0, 10);
+    var day = lagosDay();
     var list = [];
     for (var i = 0; i < slots.length; i++) {
       var slot = slots[i];
