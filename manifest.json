@@ -1,0 +1,13 @@
+{
+  "name": "Naija Legends Rush",
+  "short_name": "Legends Rush",
+  "description": "A Lagos endless runner starring Nigerian historical legends.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#06281a",
+  "theme_color": "#06281a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

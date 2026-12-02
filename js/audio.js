@@ -245,6 +245,14 @@
     return wantMute;
   }
 
+  function poke() {
+    var Tone = lib();
+    if (!Tone || !Tone.context) return;
+    if (Tone.context.state === 'suspended') {
+      Tone.context.resume().catch(function () {});
+    }
+  }
+
   function blip(note, dur, when) {
     if (!sfxSynth || wantMute) return;
     try { sfxSynth.triggerAttackRelease(note, dur || '16n', when); } catch (err) { /* ignore */ }
@@ -287,6 +295,7 @@
   window.NLR = window.NLR || {};
   window.NLR.audio = {
     unlock: unlock,
+    poke: poke,
     startMusic: startMusic,
     stopMusic: stopMusic,
     setMuted: setMuted,

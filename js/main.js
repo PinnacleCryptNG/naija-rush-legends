@@ -250,6 +250,29 @@
     });
   }
 
+  var padHeld = { jump: false, slide: false, left: false, right: false };
+
+  function pollPad() {
+    if (!navigator.getGamepads) return;
+    var pads = navigator.getGamepads();
+    var pad = null;
+    for (var i = 0; i < pads.length; i++) if (pads[i]) pad = pads[i];
+    if (!pad) return;
+    var axis = pad.axes && pad.axes[0] ? pad.axes[0] : 0;
+    var left = axis < -0.5 || (pad.buttons[14] && pad.buttons[14].pressed);
+    var right = axis > 0.5 || (pad.buttons[15] && pad.buttons[15].pressed);
+    var jump = pad.buttons[0] && pad.buttons[0].pressed;
+    var slide = pad.buttons[1] && pad.buttons[1].pressed;
+    if (left && !padHeld.left) window.NLR.game.input('left');
+    if (right && !padHeld.right) window.NLR.game.input('right');
+    if (jump && !padHeld.jump) window.NLR.game.input('jump');
+    if (slide && !padHeld.slide) window.NLR.game.input('slide');
+    padHeld.left = left;
+    padHeld.right = right;
+    padHeld.jump = jump;
+    padHeld.slide = slide;
+  }
+
   function onKey(event) {
     var phase = window.NLR.game.getPhase();
     if (event.key === 'p' || event.key === 'P' || event.key === 'Escape') {
@@ -361,8 +384,21 @@
     }, { passive: false });
     document.addEventListener('contextmenu', function (event) { event.preventDefault(); });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && window.NLR.game.getPhase() === 'play') window.NLR.game.pause();
+      if (document.hidden) {
+        if (window.NLR.game.getPhase() === 'play') window.NLR.game.pause();
+        if (window.NLR.audio) window.NLR.audio.stopMusic();
+      } else if (window.NLR.audio) {
+        window.NLR.audio.poke();
+      }
     });
+    window.addEventListener('pageshow', function () {
+      if (window.NLR.audio) window.NLR.audio.poke();
+    });
+    document.addEventListener('gesturestart', function (event) { event.preventDefault(); }, { passive: false });
+    document.addEventListener('touchstart', function (event) {
+      if (event.target.closest && event.target.closest('.scrollable, .sheet, .carousel')) return;
+      if (event.touches && event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
   }
 
   function boot() {
@@ -392,6 +428,7 @@
         }
       },
       onFrame: function (snap) {
+        pollPad();
         if (screen === 'hud') {
           var score = format(snap.score);
           if ($('hud-score').textContent !== score) $('hud-score').textContent = score;
@@ -429,6 +466,9 @@
       }
     });
     if (!check.ok) console.error('Naija Legends Rush self-check', check.errors);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
     show('menu');
     window.NLR.shareLine = shareLine;
   }
