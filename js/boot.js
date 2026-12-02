@@ -1,3 +1,9 @@
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
+
+window.THREE = THREE;
+window.GLTFLoader = GLTFLoader;
+
 function loadScript(src) {
   return new Promise(function (resolve, reject) {
     var script = document.createElement('script');

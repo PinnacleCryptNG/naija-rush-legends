@@ -1,6 +1,6 @@
 # Naija Legends Rush
 
-A mobile-first endless runner about Nigerian historical legends, on the streets of Lagos. The view is 2.5D: a road drawn on a canvas, narrowing toward a vanishing point, with painted sprites that scale as they approach. Static site: no build step, no account, no paid service. Open it with a local server.
+A mobile-first endless runner about Nigerian historical legends, on the streets of Lagos. The street is a Three.js scene. The danfo, keke, okada, gantry, shops, and road are Blender models in `assets/models/`. Static site: no build step, no account, no paid service. Open it with a local server (the page loads ES modules).
 
 ```bash
 python3 -m http.server 8080
@@ -32,7 +32,9 @@ Cowries unlock a legend, and so does their milestone.
 | Funmilayo Ransome-Kuti | Magnet | Pioneer Roadster | 1,100 cowries or 1,400m |
 | Jaja of Opobo | Double score | Opobo Gold Vortex | 1,800 cowries or 6 missions |
 
-Characters, vehicles, and the street are original painted sprites, drawn once into cached canvases. During a run you see each legend from behind, with run, jump, and slide frames. The menu and the legend cards show the front. These are illustrations, not photographs and not 3D models.
+Herbert Macaulay is `assets/models/macaulay_rigged.glb`: 18 bones, with Idle, Run, Jump, and Slide clips at 30fps. He faces away from the camera. Queen Moremi, Funmilayo Ransome-Kuti, Queen Amina, and Jaja of Opobo reuse that same rig. Their suits are recolored and a few simple pieces are added (a crown, a gele, a turban, a cap, beads). They are stylised Blender stand-ins, not scans and not separate sculpts. The small pictures on the legend cards are still painted thumbnails.
+
+The source files that built the models live in `blender-source/` (scripts, GLBs, and preview renders). Vehicles face -Z in Three.js, which is away from a camera sitting on +Z. The gantry has a mesh named `ad_face` for the ad texture.
 
 ## Heritage missions and the market
 
@@ -50,7 +52,7 @@ Settings has three Tone.js stations: Lagos Hype (114), Highlife Classics (104), 
 
 ## Ads
 
-Overhead boards face the camera and span the road ahead, like a gantry you run toward. They are not side panels turned at an angle. The first board is drawn only after `ads/ads.json` has loaded. Each slot is `{id, image, link, alt, weight, startDate, endDate, format}` where format is `billboard-16x9` or `banner-4x1`. Dates are `YYYY-MM-DD` in the Africa/Lagos calendar. An empty image, or an empty list, shows the built-in “Your brand here” card.
+Overhead gantries face the camera and span the road. Their posts sit out at the kerbs, and the board is above the buses, so it does not cover a keke, a coin, or the runner. The first board is textured only after `ads/ads.json` has loaded. The image is applied to the gantry mesh named `ad_face`. Each slot is `{id, image, link, alt, weight, startDate, endDate, format}` where format is `billboard-16x9` or `banner-4x1`. Dates are `YYYY-MM-DD` in the Africa/Lagos calendar. An empty image shows the built-in “Your brand here” card.
 
 A billboard that stays on screen for more than a second counts one impression. A tap counts a tap and opens `link` when it is set. The counters live on `window.NLR.ads.stats`. Later, send them with `NLR.ads.flush('https://your.endpoint/ads')`, which POSTs the JSON. `NLR.ads.flush()` with no argument just returns a copy.
 
@@ -63,4 +65,4 @@ After this is on `main`:
 3. Choose branch **`main`** and folder **`/ (root)`**. Save.
 4. The site is `https://pinnaclecryptng.github.io/naija-rush-legends/`.
 
-There is no build command. `index.html` is the entry. Tone.js, Fredoka, and Plus Jakarta Sans are in the repo. The picture is canvas 2.5D, so Three.js is not used.
+There is no build command. `index.html` is the entry. Three.js, GLTFLoader, Tone.js, Fredoka, and Plus Jakarta Sans are in the repo. Pixel ratio is capped at 2. If frames stay slow, the shadow map turns off and a contact disc under the runner remains.
