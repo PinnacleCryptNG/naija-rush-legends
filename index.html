@@ -3,111 +3,176 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1322">
+    <meta name="theme-color" content="#06281a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="description" content="Naija Legends Rush — a Lagos endless runner starring Nigerian historical legends.">
     <title>Naija Legends Rush</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js" onerror="window.__toneFailed=true"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%230b1322' width='64' height='64' rx='12'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36' font-family='sans-serif' fill='%23ffd026'%3EN%3C/text%3E%3C/svg%3E">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect fill='%23008751' width='64' height='64' rx='14'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='32' fill='%23ffd026' font-family='sans-serif'%3EN%3C/text%3E%3C/svg%3E">
     <link rel="stylesheet" href="css/styles.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./js/vendor/three.module.js"
+        }
+    }
+    </script>
 </head>
 <body>
     <div id="app">
-        <canvas id="game-canvas" width="390" height="844" aria-label="Naija Legends Rush playfield"></canvas>
+        <div id="stage"></div>
 
         <div id="hud" class="hidden">
             <div class="hud-top">
-                <div class="hud-score">
+                <div>
                     <span class="hud-label">Score</span>
                     <span id="hud-score" class="font-display tabular">0</span>
                 </div>
-                <div class="hud-coins" aria-label="Naira this run">
-                    <span class="coin-mark">₦</span>
-                    <span id="hud-coins" class="tabular">0</span>
+                <div class="hud-pill" aria-label="Cowries this run"><span>🐚</span> <b id="hud-coins" class="tabular">0</b></div>
+                <div class="hud-pill"><b id="hud-mult" class="tabular">1x</b></div>
+                <button id="btn-mute-hud" class="icon-btn mute" type="button" aria-label="Mute sound" aria-pressed="false">♪</button>
+                <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause">II</button>
+            </div>
+            <div class="hud-row">
+                <div id="power-chip" class="power-chip"></div>
+                <div id="hud-biome" class="power-chip"></div>
+                <button id="ult-btn" class="ult" type="button">
+                    <span id="ult-meter"></span>
+                    <span id="ult-label">Ultimate</span>
+                </button>
+                <button id="btn-ride" class="mini" type="button">Okada</button>
+                <button id="btn-glider" class="mini" type="button">Glide</button>
+            </div>
+            <div id="intro-banner" class="intro-banner hidden"></div>
+            <div class="touch-controls">
+                <div class="touch-cluster">
+                    <button id="btn-left" type="button" aria-label="Lane left">◀</button>
+                    <button id="btn-right" type="button" aria-label="Lane right">▶</button>
                 </div>
-                <div class="hud-actions">
-                    <button id="btn-mute-hud" class="icon-btn mute" type="button" aria-label="Mute sound" aria-pressed="false">
-                        <svg class="icon-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 10h3.2L12 6.2v11.6L7.2 14H4z"/><path d="M16 9.2a4 4 0 010 5.6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-                        <svg class="icon-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 10h3.2L12 6.2v11.6L7.2 14H4z"/><path d="M16 10l4 4m0-4l-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-                    </button>
-                    <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause">
-                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-                    </button>
+                <div class="touch-cluster">
+                    <button id="btn-jump" type="button" aria-label="Jump">▲</button>
+                    <button id="btn-slide" type="button" aria-label="Slide">▼</button>
                 </div>
             </div>
-            <div id="power-chip" class="power-chip"></div>
-            <div id="intro-banner" class="intro-banner hidden"></div>
         </div>
 
+        <div id="count" class="count hidden" aria-live="assertive">3</div>
         <div id="toast" class="toast hidden" role="status"></div>
 
-        <section id="screen-menu" class="overlay scrollable">
-            <div class="menu-top">
-                <div class="coin-pill ui-pill"><span class="coin-mark">₦</span> <b id="menu-coins" class="tabular">0</b></div>
-                <button id="btn-mute-menu" class="icon-btn mute" type="button" aria-label="Mute sound" aria-pressed="false">
-                    <svg class="icon-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 10h3.2L12 6.2v11.6L7.2 14H4z"/><path d="M16 9.2a4 4 0 010 5.6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-                    <svg class="icon-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 10h3.2L12 6.2v11.6L7.2 14H4z"/><path d="M16 10l4 4m0-4l-4 4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
-                </button>
+        <section id="screen-menu" class="overlay">
+            <div class="top-bar">
+                <div class="pill">🐚 <b id="menu-coins" class="tabular">0</b></div>
+                <div id="menu-rank" class="rank">Street Rookie</div>
+                <button id="btn-mute-menu" class="icon-btn mute" type="button" aria-label="Mute sound">♪</button>
             </div>
-            <div class="menu-mid">
+            <div class="title-block">
                 <p class="eyebrow">Lagos endless runner</p>
-                <h1 class="font-display title">Naija<br>Legends<br>Rush</h1>
-                <canvas id="menu-hero" width="320" height="240" aria-hidden="true"></canvas>
+                <h1 class="font-display title">Naija Legends Rush</h1>
                 <p id="menu-legend" class="selected-line"></p>
-                <p class="best-line">Best <b id="menu-best" class="tabular">0</b></p>
             </div>
-            <div class="menu-actions">
-                <button id="btn-play" class="btn-play font-display glow" type="button">Play</button>
-                <button id="btn-legends" class="btn-ghost" type="button">Legends</button>
-                <button id="btn-daily" class="btn-gold font-display" type="button">Daily challenge</button>
-                <p id="daily-blurb" class="daily-blurb"></p>
-                <p class="hint-foot">Swipe left or right to change lane. Up to jump, down to slide.</p>
+            <div class="flex-gap"></div>
+            <div class="dock">
+                <button id="btn-play" class="btn-play font-display" type="button">PLAY</button>
+                <div class="bubbles">
+                    <button id="btn-legends" class="bubble" type="button">Legends</button>
+                    <button id="btn-missions" class="bubble" type="button">Missions</button>
+                    <button id="btn-daily" class="bubble" type="button">Daily</button>
+                    <button id="btn-shop" class="bubble" type="button">Shop</button>
+                    <button id="btn-settings" class="bubble" type="button">Settings</button>
+                </div>
+                <p id="daily-blurb" class="fine"></p>
             </div>
         </section>
 
         <section id="screen-select" class="overlay hidden">
-            <div class="select-wrap scrollable">
-                <header class="select-head">
-                    <button id="btn-select-back" class="btn-ghost small" type="button">Back</button>
-                    <h2 class="font-display">Legends</h2>
-                    <div class="coin-pill ui-pill">₦ <b id="select-coins" class="tabular">0</b></div>
-                </header>
-                <div id="legend-list"></div>
+            <div class="top-bar">
+                <button id="btn-select-back" class="btn-ghost small" type="button">Back</button>
+                <h2 class="font-display">Legends</h2>
+                <div class="pill">🐚 <b id="select-coins" class="tabular">0</b></div>
+            </div>
+            <div class="flex-gap"></div>
+            <div class="dock">
+                <p id="preview-name" class="font-display preview-name"></p>
+                <p id="preview-rule" class="fine"></p>
+                <button id="btn-preview-play" class="btn-play font-display" type="button">Play</button>
+                <div id="legend-list" class="carousel scrollable"></div>
+            </div>
+        </section>
+
+        <section id="screen-missions" class="overlay hidden">
+            <div class="sheet scrollable">
+                <div class="top-bar">
+                    <button id="btn-missions-back" class="btn-ghost small" type="button">Back</button>
+                    <h2 class="font-display">Missions</h2>
+                </div>
+                <p id="missions-mult" class="fine"></p>
+                <div id="missions-list"></div>
+            </div>
+        </section>
+
+        <section id="screen-shop" class="overlay hidden">
+            <div class="sheet scrollable">
+                <div class="top-bar">
+                    <button id="btn-shop-back" class="btn-ghost small" type="button">Back</button>
+                    <h2 class="font-display">Balogun Market</h2>
+                    <div class="pill">🐚 <b id="shop-coins" class="tabular">0</b></div>
+                </div>
+                <div id="shop-list"></div>
+            </div>
+        </section>
+
+        <section id="screen-settings" class="overlay hidden">
+            <div class="sheet">
+                <div class="top-bar">
+                    <button id="btn-settings-back" class="btn-ghost small" type="button">Back</button>
+                    <h2 class="font-display">Settings</h2>
+                </div>
+                <button id="btn-mute-settings" class="btn-ghost" type="button">Mute</button>
+                <p class="fine">Lagos radio</p>
+                <p id="set-radio" class="font-display radio-name">Lagos Hype</p>
+                <div class="row">
+                    <button id="btn-set-prev" class="btn-ghost" type="button">Prev</button>
+                    <button id="btn-set-next" class="btn-ghost" type="button">Next</button>
+                </div>
+                <label class="btn-ghost file-label">Add MP3
+                    <input id="mp3-file" type="file" accept="audio/*">
+                </label>
             </div>
         </section>
 
         <section id="screen-pause" class="overlay hidden">
-            <div class="ui-card panel">
+            <div class="sheet card">
                 <h2 class="font-display">Paused</h2>
-                <p class="muted">Take your time. Lagos go still dey.</p>
+                <p class="fine">Take your time. Lagos go still dey.</p>
                 <button id="btn-resume" class="btn-play font-display" type="button">Resume</button>
                 <button id="btn-quit" class="btn-ghost" type="button">Quit run</button>
             </div>
         </section>
 
         <section id="screen-over" class="overlay hidden">
-            <div class="ui-card panel">
+            <div class="sheet card scrollable">
                 <p id="over-kicker" class="eyebrow">Run complete</p>
                 <h2 id="over-title" class="font-display">E don do</h2>
                 <p id="over-score" class="score-xl font-display tabular">0</p>
-                <p class="best-line">Best <b id="over-best" class="tabular">0</b></p>
+                <p class="fine">Best <b id="over-best" class="tabular">0</b></p>
                 <p id="over-coins" class="coin-line"></p>
                 <p id="over-blurb" class="blurb"></p>
-                <p id="over-unlock-hint" class="muted hidden"></p>
-                <button id="btn-again" class="btn-play font-display" type="button">Play again</button>
+                <p id="over-fact" class="fact"></p>
+                <p id="over-nudge" class="fine"></p>
+                <button id="btn-revive" class="btn-gold font-display hidden" type="button">Revive · 40 cowries</button>
+                <button id="btn-again" class="btn-play font-display" type="button">Run again</button>
                 <button id="btn-share" class="btn-gold font-display" type="button">Share score</button>
-                <button id="btn-over-legends" class="btn-ghost" type="button">Legends</button>
+                <div class="row">
+                    <button id="btn-over-shop" class="btn-ghost" type="button">Shop</button>
+                    <button id="btn-over-legends" class="btn-ghost" type="button">Legends</button>
+                </div>
                 <button id="btn-home" class="btn-ghost" type="button">Home</button>
             </div>
         </section>
 
         <section id="screen-share" class="overlay hidden">
-            <div class="ui-card panel share-panel">
+            <div class="sheet card scrollable">
                 <h2 class="font-display">Share card</h2>
-                <img id="share-img" alt="Score card for Naija Legends Rush" width="320" height="320">
+                <img id="share-img" alt="Score card" width="320" height="320">
                 <p id="share-line" class="share-line"></p>
                 <button id="btn-share-go" class="btn-gold font-display" type="button">Share</button>
                 <button id="btn-share-save" class="btn-ghost" type="button">Save image</button>
@@ -115,12 +180,7 @@
             </div>
         </section>
     </div>
-    <noscript>Naija Legends Rush needs JavaScript to play.</noscript>
-    <script src="js/legends.js"></script>
-    <script src="js/storage.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/draw.js"></script>
-    <script src="js/game.js"></script>
-    <script src="js/main.js"></script>
+    <noscript>Naija Legends Rush needs JavaScript.</noscript>
+    <script type="module" src="js/boot.js"></script>
 </body>
 </html>

@@ -1,10 +1,6 @@
 # Naija Legends Rush
 
-A mobile-first endless runner about Nigerian historical legends, set on the streets of Lagos. It is a static site: open `index.html` in a browser, or host the folder on GitHub Pages. There is no build step and no account.
-
-## Play locally
-
-Open `index.html`, or serve the folder so fonts and audio can load:
+A mobile-first 3D endless runner about Nigerian historical legends, on the streets of Lagos. Static site: no build step, no account, no paid service. Open it with a local server (ES modules do not run from a `file://` page).
 
 ```bash
 python3 -m http.server 8080
@@ -14,58 +10,57 @@ Then visit `http://localhost:8080`.
 
 ## How to play
 
-- Swipe left or right to change lanes. Arrow keys or A and D do the same on a keyboard.
-- Swipe up, or press the up arrow or W, to jump potholes, generators, and okada.
-- Swipe down, or press the down arrow or S, to slide under pedestrian bridges.
-- A danfo fills the lane. Move aside.
-- Pick up naira notes and bowls of jollof. The road gets faster the farther you go.
-- Coins you collect stay on this device and unlock legends. The first legend is free.
-- Pause with the button, Escape, or Space. A phone call pauses the run.
-- Mute any time. Sound starts after the first tap. If Tone.js does not load, the game still runs with the music silent.
+- Swipe left or right, or press the arrow keys / A and D, to change lanes. On-screen arrows do the same.
+- Swipe up, or press Up, W, or Space, to jump.
+- Swipe down, or press Down or S, to slide under gantries.
+- Danfo buses fill a lane. About two in five have a roof ramp: jump onto it and run along the roof.
+- Keke Napep, okada, generators, barriers, cones, and potholes are jumped. Overhead signs are slid under.
+- Cowries fill the ultimate meter (about 4.5% each). When it is full, press the Ultimate button, or E or F.
+- B or Shift spends a Power Okada (18 seconds of crash protection). You start with 3.
+- The road speeds up, from a fast Lagos cruise toward a late-run rush. Biomes change every 500m: Lagos Golden Hour, Abeokuta Olumo Rock, Zazzau Harmattan, Lagos Neon Night.
+- Pause with the button, P, or Escape. Quitting still banks the cowries from that run.
 
-## Daily challenge
+## Legends
 
-Each calendar day has one seeded course and a Lagos twist, such as faster traffic, more danfo, or harmattan haze. Replay as often as you like. Your best for that day is kept until midnight on the device.
+Cowries unlock a legend, and so does their milestone.
 
-## Share
+| Legend | Power | Ultimate | Unlock |
+| --- | --- | --- | --- |
+| Herbert Macaulay | Shield | Press Wave Dash | Free |
+| Queen Moremi | Extra life | Sacred Edi Flame | 300 cowries or 650m in one run |
+| Queen Amina | Charge | Zazzau War Charge | 650 cowries or 3 missions |
+| Funmilayo Ransome-Kuti | Magnet | Pioneer Roadster | 1,100 cowries or 1,400m |
+| Jaja of Opobo | Double score | Opobo Gold Vortex | 1,800 cowries or 6 missions |
 
-On the game over screen, **Share score** draws an image card. The card includes the line `Played as <legend> on Naija Legends Rush`. **Share** uses the device share sheet when it can send a file. Otherwise **Save image** downloads the PNG, which you can post on X.
+Drop a decimated GLB at `assets/models/<id>.glb` (`macaulay`, `moremi`, `funmilayo`, `amina`, `jaja`). The game loads it with the vendored GLTF, Draco, and meshopt decoders. If the file is missing, a procedural stand-in is used. Keep each GLB under about 5MB (decimate and compress). A million-triangle export will not hold 60fps on a phone.
+
+## Heritage missions and the market
+
+Three missions are active at a time, drawn from nine templates (cowries, jumps, slides, distance, danfo roofs, Power Okada, an ultimate). Rewards are 100–260 cowries. Every three missions completed adds a permanent +1x score multiplier.
+
+Balogun Market sells Power Okada (80), Headstart (150, protects the first 350m), and four upgrades at five levels. The next level costs `current level × 150`: Eyo Sky-Glider, Talking Drum Magnet, Aso-Oke Spring Sandals, and Ankara 2x.
+
+## Daily challenge and sharing
+
+Each calendar day has one seeded course and a Lagos twist. On the game-over sheet, Share score builds a PNG that includes `Played as <legend> on Naija Legends Rush`, then uses the device share sheet or downloads the image.
+
+## Radio
+
+Settings has three Tone.js stations: Lagos Hype (114), Highlife Classics (104), and Eko Night Cruise (98). Prev and Next switch them. Add MP3 plays a local file instead. Sound starts after the first tap. Mute is in the corner. The Tone.js file is vendored, so the game does not need the CDN.
+
+## Ads
+
+Billboards and wall banners read `ads/ads.json`. Each slot is `{id, image, link, alt, weight, startDate, endDate, format}` where format is `billboard-16x9` or `banner-4x1`. Dates are `YYYY-MM-DD`. An empty image, or an empty list, shows the built-in “Your brand here” card.
+
+A billboard that stays on screen for more than a second counts one impression. A tap counts a tap and opens `link` when it is set. The counters live on `window.NLR.ads.stats`. Later, send them with `NLR.ads.flush('https://your.endpoint/ads')`, which POSTs the JSON. `NLR.ads.flush()` with no argument just returns a copy.
 
 ## Deploy on GitHub Pages
 
-1. Merge this project to `main` so `index.html` is at the repository root.
-2. On GitHub, open **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-4. Choose branch `main` and folder **`/ (root)`**, then save.
-5. GitHub shows the site URL at the top of that page. For this repository it will look like `https://pinnaclecryptng.github.io/naija-rush-legends/`.
+After this is on `main`:
 
-There is no build command. Do not set a custom build if you only want these files served as they are.
+1. Open **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Choose branch **`main`** and folder **`/ (root)`**. Save.
+4. The site is `https://pinnaclecryptng.github.io/naija-rush-legends/`.
 
-## Add a legend
-
-Edit the list in `js/legends.js`. Each entry needs:
-
-- `id` — unique string stored in the save
-- `name`, `title`, `years`, `intro` — the intro is the line shown at the start of a run
-- `power` — `shield`, `extralife`, `magnet`, `charge`, or `double`
-- `powerName`, `powerDesc`
-- `unlockCost` — coins required; `0` is free and unlocked for everyone
-- `palette` — robe, trim, accent, skin, trouser, jewel
-- `silhouette` — `agbada`, `wrapper`, `buba`, `tunic`, or `gown`
-- `headwear` — `fila`, `crown`, `gele`, `turban`, or `opobo-cap`
-- optional `glasses` and `prop` (`none`, `spear`, or `beads`)
-
-An existing silhouette and headwear need no other change. A new one needs a branch in `js/draw.js` (`legendFigure`). Obstacle patterns live in `js/game.js` if you want new Lagos hazards. Daily modifiers are the `MODS` list in that same file.
-
-These are real historical figures. Keep new writing and costumes respectful, and keep the art as original canvas drawing.
-
-## Files
-
-- `index.html` — pages and the canvas
-- `css/styles.css` — layout, using the navy, emerald, gold, and coral palette
-- `js/legends.js` — the roster
-- `js/game.js` — lanes, speed, obstacles, powers, daily seed
-- `js/draw.js` — vector characters and the share card
-- `js/audio.js` — Tone.js loop and effects, with a silent fallback
-- `js/storage.js` — coins, best scores, and unlocks in `localStorage`
-- `js/main.js` — buttons, swipe, keyboard, share
+There is no build command. `index.html` is the entry. Three.js, Draco, meshopt, Tone.js, Fredoka, and Plus Jakarta Sans are all in the repo.

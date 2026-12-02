@@ -10,6 +10,14 @@
   var broken = false;
   var wantMute = false;
   var musicOn = false;
+  var trackIndex = 0;
+  var mp3 = null;
+  var mp3On = false;
+  var TRACKS = [
+    { name: 'Lagos Hype', bpm: 114 },
+    { name: 'Highlife Classics', bpm: 104 },
+    { name: 'Eko Night Cruise', bpm: 98 }
+  ];
   var master = null;
   var sfxSynth = null;
   var sfxNoise = null;
@@ -130,11 +138,11 @@
         if (clapP[step]) clap.triggerAttackRelease('16n', time, 0.4);
         if (hatP[step]) hat.triggerAttackRelease('32n', time, 0.25);
         if (bassN[step]) bass.triggerAttackRelease(bassN[step], '8n', time, 0.7);
-        if (leadN[step]) lead.triggerAttackRelease(leadN[step], '16n', time, 0.35);
+        if (leadN[step] && (trackIndex !== 2 || step % 2 === 0)) lead.triggerAttackRelease(leadN[step], '16n', time, trackIndex === 1 ? 0.22 : 0.35);
       } catch (err) { /* a bad buffer should not stop the run */ }
     }, steps, '8n');
 
-    Tone.Transport.bpm.value = 104;
+    Tone.Transport.bpm.value = TRACKS[0].bpm;
     seq.start(0);
     built = true;
   }
@@ -167,9 +175,16 @@
   }
 
   function startMusic() {
+    if (wantMute) return;
+    if (mp3On && mp3) {
+      mp3.play().catch(function () {});
+      musicOn = true;
+      return;
+    }
     var Tone = lib();
-    if (!Tone || !built || wantMute || musicOn) return;
+    if (!Tone || !built || musicOn) return;
     try {
+      Tone.Transport.bpm.value = TRACKS[trackIndex].bpm;
       Tone.Transport.start();
       musicOn = true;
     } catch (err) {
@@ -178,11 +193,11 @@
   }
 
   function stopMusic() {
+    if (mp3) mp3.pause();
     var Tone = lib();
-    if (!Tone || !musicOn) return;
-    try {
-      Tone.Transport.pause();
-    } catch (err) { /* keep the game going */ }
+    if (Tone && musicOn) {
+      try { Tone.Transport.pause(); } catch (err) { /* keep going */ }
+    }
     musicOn = false;
   }
 
@@ -191,7 +206,39 @@
     if (master) {
       try { master.gain.value = wantMute ? 0 : BASE_GAIN; } catch (err) { /* ignore */ }
     }
+    if (mp3) mp3.muted = wantMute;
     if (wantMute) stopMusic();
+  }
+
+  function trackName() {
+    return mp3On ? 'Your MP3' : TRACKS[trackIndex].name;
+  }
+
+  function nextTrack(dir) {
+    if (mp3On && mp3) {
+      mp3.pause();
+      mp3On = false;
+    }
+    trackIndex = (trackIndex + (dir || 1) + TRACKS.length) % TRACKS.length;
+    var Tone = lib();
+    if (Tone && built) Tone.Transport.bpm.value = TRACKS[trackIndex].bpm;
+    if (!wantMute) startMusic();
+    return trackName();
+  }
+
+  function useFile(file) {
+    if (!file) return trackName();
+    if (mp3) mp3.pause();
+    mp3 = new Audio(URL.createObjectURL(file));
+    mp3.loop = true;
+    mp3On = true;
+    var Tone = lib();
+    if (Tone && musicOn) {
+      try { Tone.Transport.pause(); } catch (err) { /* ignore */ }
+    }
+    musicOn = false;
+    if (!wantMute) startMusic();
+    return trackName();
   }
 
   function isMuted() {
@@ -245,6 +292,9 @@
     setMuted: setMuted,
     isMuted: isMuted,
     play: play,
-    engine: engine
+    engine: engine,
+    nextTrack: nextTrack,
+    trackName: trackName,
+    useFile: useFile
   };
 })();

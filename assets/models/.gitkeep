@@ -1,0 +1,2 @@
+Drop decimated GLB files here: macaulay.glb, moremi.glb, funmilayo.glb, amina.glb, jaja.glb.
+The game loads them automatically and keeps the procedural character if a file is missing.

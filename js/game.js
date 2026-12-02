@@ -8,11 +8,22 @@
 
   var HIT_Z = 1.15;
   var SPAWN_Z = 16.8;
-  var BASE_SPEED = 8.2;
-  var ACCEL = 0.02;
-  var MAX_SPEED = 17.6;
+  var BASE_SPEED = 24;
+  var ACCEL = 0.018;
+  var MAX_SPEED = 56;
   var JUMP_DUR = 0.64;
   var SLIDE_DUR = 0.56;
+  var MISSION_TEMPLATES = [
+    { type: 'coins', target: 35, reward: 120, label: 'Collect 35 cowries in one run' },
+    { type: 'jumps', target: 8, reward: 100, label: 'Jump 8 times in one run' },
+    { type: 'slides', target: 5, reward: 110, label: 'Slide under 5 obstacles' },
+    { type: 'distance', target: 450, reward: 150, label: 'Run 450m in a single run' },
+    { type: 'roofs', target: 2, reward: 160, label: 'Land on 2 danfo roofs' },
+    { type: 'ride', target: 1, reward: 130, label: 'Use a Power Okada' },
+    { type: 'ult', target: 1, reward: 180, label: 'Unleash a Legend Ultimate' },
+    { type: 'coins', target: 75, reward: 220, label: 'Collect 75 cowries in one run' },
+    { type: 'distance', target: 900, reward: 260, label: 'Reach 900m' }
+  ];
 
   var MODS = [
     { id: 'rush', name: 'Rush Hour', desc: 'Traffic dey move quick today.', speedMul: 1.12 },
@@ -49,7 +60,15 @@
     [O(0, 'pothole'), O(1, 'generator'), O(2, 'okada')],
     [O(0, 'pothole'), O(1, 'pothole'), O(2, 'pothole')],
     [O(0, 'bridge'), O(1, 'bridge'), O(2, 'bridge')],
-    [O(0, 'generator'), O(1, 'generator'), O(2, 'generator')]
+    [O(0, 'generator'), O(1, 'generator'), O(2, 'generator')],
+    [O(0, 'keke')], [O(1, 'keke')], [O(2, 'keke')],
+    [O(0, 'cone')], [O(1, 'cone')], [O(2, 'barrier')],
+    [O(0, 'barrier'), O(2, 'cone')],
+    [O(1, 'keke'), O(2, 'pothole')],
+    [O(0, 'ramp')], [O(2, 'ramp')],
+    [O(0, 'keke'), O(1, 'keke'), O(2, 'keke')],
+    [O(1, 'ramp'), O(0, 'cone')],
+    [O(0, 'danfo'), O(2, 'keke')]
   ];
 
   var canvas = null;
@@ -126,11 +145,13 @@
   function patternAllowed(pattern, distance) {
     var hasDanfo = false;
     var hasBridge = false;
+    var hasRamp = false;
     for (var i = 0; i < pattern.length; i++) {
       if (pattern[i].kind === 'danfo') hasDanfo = true;
       if (pattern[i].kind === 'bridge') hasBridge = true;
+      if (pattern[i].kind === 'ramp') hasRamp = true;
     }
-    if (distance < 28) return pattern.length === 1 && !hasDanfo && !hasBridge;
+    if (distance < 220) return pattern.length === 1 && !hasDanfo && !hasBridge && !hasRamp;
     if (distance < 75) return pattern.length <= 2 && !(pattern.length === 2 && hasDanfo);
     if (distance < 150) return pattern.length <= 2 || !hasDanfo;
     return true;
@@ -162,7 +183,13 @@
   }
 
   function nextGap(distance) {
-    return Math.max(5.35, 9.1 - distance * 0.01);
+    var speed = Math.min(MAX_SPEED, BASE_SPEED + distance * ACCEL);
+    return Math.max(12, speed * 0.92);
+  }
+
+  function spawnAhead() {
+    var speed = run && run.speed ? run.speed : BASE_SPEED;
+    return HIT_Z + Math.max(26, speed * 1.2);
   }
 
   function rollRow(rng, mod, distance) {
@@ -172,12 +199,15 @@
     var occupied = {};
     var signature = [];
     var i;
+    var POWER_PICKS = ['pshield', 'pmagnet', 'pspring', 'pglider', 'pdouble'];
     for (i = 0; i < pattern.length; i++) {
       var src = pattern[i];
+      var kind = src.kind;
+      if (kind === 'danfo' && rng() < 0.42) kind = 'ramp';
       occupied[src.lane] = true;
-      signature.push(src.kind + ':' + src.lane);
+      signature.push(kind + ':' + src.lane);
       obstacles.push({
-        kind: src.kind,
+        kind: kind,
         lane: src.lane,
         variant: src.lane + i
       });
@@ -187,7 +217,8 @@
       if (occupied[lane]) continue;
       var roll = rng();
       if (roll < jollofChance) pickups.push({ kind: 'jollof', lane: lane });
-      else if (roll < jollofChance + 0.62) pickups.push({ kind: 'naira', lane: lane });
+      else if (roll < jollofChance + 0.08) pickups.push({ kind: POWER_PICKS[Math.floor(rng() * POWER_PICKS.length)], lane: lane });
+      else if (roll < jollofChance + 0.7) pickups.push({ kind: 'naira', lane: lane });
     }
     return { obstacles: obstacles, pickups: pickups, signature: signature.join(',') };
   }
@@ -246,7 +277,33 @@
       time: 0,
       hintT: save.hintSeen ? 0 : 4.6,
       shake: 0,
-      milestone: 0
+      milestone: 0,
+      countdown: 0,
+      jumpCount: 0,
+      roofCount: 0,
+      ultT: 0,
+      ultMeter: 0,
+      gliderT: 0,
+      gliderCd: 0,
+      magnetT: 0,
+      springT: 0,
+      doubleT: 0,
+      rideT: 0,
+      rideUsed: 0,
+      ultUsed: 0,
+      slideClears: 0,
+      headstartDist: 0,
+      up: {
+        jetpack: (save.upgrades && save.upgrades.jetpack) || 1,
+        magnet: (save.upgrades && save.upgrades.magnet) || 1,
+        sneakers: (save.upgrades && save.upgrades.sneakers) || 1,
+        double: (save.upgrades && save.upgrades.double) || 1
+      },
+      riding: null,
+      banked: false,
+      revived: false,
+      heritage: save.heritage ? 1 : 0,
+      headstart: 0
     };
   }
 
@@ -256,6 +313,15 @@
 
   function toast(text) {
     emit('toast', { text: text });
+  }
+
+  function rankFor(best) {
+    var n = best || 0;
+    if (n >= 2500) return 'Lagos Legend';
+    if (n >= 1200) return 'Bridge Runner';
+    if (n >= 500) return 'Market Captain';
+    if (n >= 150) return 'Danfo Rider';
+    return 'Street Rookie';
   }
 
   function blurbFor(score, isBest) {
@@ -274,6 +340,7 @@
     run.slideT = -1;
     run.airT = 0;
     run.queued = null;
+    run.jumpCount += 1;
     window.NLR.audio.play('jump');
   }
 
@@ -285,7 +352,10 @@
   }
 
   function input(action) {
-    if (phase !== 'play' || !run) return false;
+    if ((phase !== 'play' && phase !== 'count') || !run) return false;
+    if (action === 'ult') return triggerUlt();
+    if (action === 'ride') return triggerRide();
+    if (action === 'glider') return triggerGlider();
     if (action === 'left' || action === 'right') {
       var next = action === 'left' ? run.lane - 1 : run.lane + 1;
       if (next < 0) next = 0;
@@ -321,7 +391,49 @@
   }
 
   function scoreMult() {
-    return run && run.legend.power === 'double' ? 2 : 1;
+    if (!run) return 1;
+    var mult = run.legend.power === 'double' ? 2 : 1;
+    if (run.doubleT > 0) mult += 1;
+    if (run.heritage) mult += run.heritage;
+    if (run.up && run.up.double > 1) mult += (run.up.double - 1) * 0.5;
+    return mult;
+  }
+
+  function triggerUlt() {
+    if (phase !== 'play' || !run || run.ultT > 0 || run.ultMeter < 1) return false;
+    run.ultT = 6;
+    run.ultMeter = 0;
+    run.ultUsed = 1;
+    toast(run.legend.ultName || 'Ultimate!');
+    window.NLR.audio.play('power');
+    return true;
+  }
+
+  function triggerGlider() {
+    if (phase !== 'play' || !run || run.gliderT > 0 || run.gliderCd > 0) return false;
+    var level = (run.up && run.up.jetpack) || 1;
+    run.gliderT = 3 + level * 1.1;
+    run.gliderCd = 16;
+    toast('Eyo sky-glider!');
+    window.NLR.audio.play('power');
+    return true;
+  }
+
+  function triggerRide() {
+    if (phase !== 'play' || !run || run.rideT > 0) return false;
+    var used = false;
+    window.NLR.storage.update(function (save) {
+      if (save.rides > 0) {
+        save.rides -= 1;
+        used = true;
+      }
+    });
+    if (!used) return false;
+    run.rideT = 18;
+    run.rideUsed = 1;
+    toast('Power okada!');
+    window.NLR.audio.play('power');
+    return true;
   }
 
   function recomputeScore() {
@@ -338,11 +450,16 @@
     if (Math.abs(run.laneT - ob.lane) > 0.46) return false;
     var height = jumpHeight();
     var sliding = run.slideT >= 0 && run.slideT < 1;
-    if (ob.kind === 'bridge') return !sliding;
-    if (ob.kind === 'danfo') return true;
-    if (ob.kind === 'pothole') return height < 0.22;
-    if (ob.kind === 'generator') return height < 0.4;
+    if (run.riding || run.ultT > 0 || run.rideT > 0) return false;
+    if (ob.kind === 'bridge') {
+      if (sliding) run.slideClears = (run.slideClears || 0) + 1;
+      return !sliding;
+    }
+    if (ob.kind === 'danfo' || ob.kind === 'ramp') return true;
+    if (ob.kind === 'pothole' || ob.kind === 'cone') return height < 0.22;
+    if (ob.kind === 'generator' || ob.kind === 'barrier') return height < 0.4;
     if (ob.kind === 'okada') return height < 0.5;
+    if (ob.kind === 'keke') return height < 0.58;
     return true;
   }
 
@@ -358,7 +475,8 @@
 
   function onHit(ob) {
     if (phase !== 'play') return;
-    if (run.invuln > 0 || run.chargeT > 0) return;
+    if (run.invuln > 0 || run.chargeT > 0 || run.ultT > 0 || run.rideT > 0 || run.gliderT > 0 || run.riding) return;
+    if (run.headstartDist && run.distance < run.headstartDist) return;
     if (run.legend.power === 'shield' && run.shieldOn) {
       run.shieldOn = false;
       run.shieldCd = 11.5;
@@ -385,24 +503,133 @@
     die();
   }
 
+  function noteCowries(gained) {
+    if (gained > 0) run.ultMeter = Math.min(1, (run.ultMeter || 0) + 0.045 * gained);
+  }
+
   function collect(pickup) {
+    if (pickup.kind === 'pshield') {
+      run.shieldOn = true;
+      toast('Shield!');
+      window.NLR.audio.play('shield');
+      return;
+    }
+    if (pickup.kind === 'pmagnet') {
+      run.magnetT = 8;
+      toast('Magnet!');
+      window.NLR.audio.play('power');
+      return;
+    }
+    if (pickup.kind === 'pspring') {
+      run.springT = 8;
+      toast('Spring sandals!');
+      window.NLR.audio.play('power');
+      return;
+    }
+    if (pickup.kind === 'pglider') {
+      run.gliderT = Math.max(run.gliderT, 5);
+      toast('Sky-glider!');
+      window.NLR.audio.play('power');
+      return;
+    }
+    if (pickup.kind === 'pdouble') {
+      run.doubleT = 8;
+      toast('2x!');
+      window.NLR.audio.play('power');
+      return;
+    }
     var mult = scoreMult();
     var coinMul = run.mod && run.mod.coinMul ? run.mod.coinMul : 1;
+    if (run.ultT > 0 && run.legend.id === 'jaja') coinMul *= 3;
+    var gained = 0;
     if (pickup.kind === 'jollof') {
+      gained = 4 * mult * coinMul;
       run.bonus += 40 * mult;
-      run.coinsRun += 4 * mult * coinMul;
+      run.coinsRun += gained;
       window.NLR.audio.play('jollof');
       toast('Jollof don land!');
       floater('+jollof', run.laneT);
       burst('jollof', pickup.lane, pickup.z);
     } else {
+      gained = 1 * mult * coinMul;
       run.bonus += 10 * mult;
-      run.coinsRun += 1 * mult * coinMul;
+      run.coinsRun += gained;
       window.NLR.audio.play('coin');
-      floater('+₦', run.laneT);
+      floater('+🐚', run.laneT);
       burst('coin', pickup.lane, pickup.z);
     }
+    noteCowries(gained);
     recomputeScore();
+  }
+
+  function grantUnlocks(save) {
+    var bestDistance = save.bestDistance || 0;
+    var legends = window.NLR.LEGENDS || [];
+    for (var i = 0; i < legends.length; i++) {
+      var legend = legends[i];
+      if (save.unlocked.indexOf(legend.id) !== -1) continue;
+      var milestone = legend.milestone;
+      if (!milestone) continue;
+      var met = milestone.type === 'distance'
+        ? bestDistance >= milestone.target
+        : (save.totalMissions || 0) >= milestone.target;
+      if (met) save.unlocked.push(legend.id);
+    }
+  }
+
+  function syncMissions(save) {
+    if (!Array.isArray(save.activeMissions) || save.activeMissions.length !== 3) {
+      save.activeMissions = [0, 1, 2];
+      save.missionCursor = 3;
+    }
+    var templates = MISSION_TEMPLATES;
+    var stats = {
+      coins: run.coinsRun || 0,
+      jumps: run.jumpCount || 0,
+      slides: run.slideClears || 0,
+      distance: run.distance || 0,
+      roofs: run.roofCount || 0,
+      ride: run.rideUsed || 0,
+      ult: run.ultUsed || 0
+    };
+    var finished = [];
+    for (var i = 0; i < 3; i++) {
+      var mission = templates[save.activeMissions[i] % templates.length];
+      if (stats[mission.type] >= mission.target) {
+        save.coins += mission.reward;
+        save.totalMissions = (save.totalMissions || 0) + 1;
+        finished.push(mission.label);
+        save.activeMissions[i] = save.missionCursor % templates.length;
+        save.missionCursor += 1;
+      }
+    }
+    var sets = Math.floor((save.totalMissions || 0) / 3);
+    if (sets > (save.heritage || 0)) {
+      save.heritage = sets;
+      run.heritageJust = true;
+      run.heritage = sets;
+    }
+    if (run.distance > (save.bestDistance || 0)) save.bestDistance = run.distance;
+    grantUnlocks(save);
+    run.missionsFinished = finished;
+  }
+
+  function bankRunCoins() {
+    if (!run || run.banked) return 0;
+    recomputeScore();
+    var awarded = Math.floor(run.coinsRun || 0);
+    run.banked = true;
+    window.NLR.storage.update(function (save) {
+      save.coins += awarded;
+      if (run.score > save.best) save.best = run.score;
+      if (run.mode === 'daily' && run.date) {
+        var prev = save.dailyBest[run.date] || 0;
+        if (run.score > prev) save.dailyBest[run.date] = run.score;
+      }
+      syncMissions(save);
+      save.hintSeen = true;
+    });
+    return awarded;
   }
 
   function die() {
@@ -411,36 +638,51 @@
     run.shake = reduceMotion ? 0 : 0.4;
     window.NLR.audio.play('over');
     window.NLR.audio.play('hit');
-    recomputeScore();
-    var awarded = Math.floor(run.coinsRun);
-    var isBest = false;
-    var best = 0;
-    window.NLR.storage.update(function (save) {
-      save.coins += awarded;
-      if (run.score > save.best) {
-        isBest = true;
-        save.best = run.score;
-      }
-      best = save.best;
-      if (run.mode === 'daily') {
-        var prev = save.dailyBest[run.date] || 0;
-        if (run.score > prev) save.dailyBest[run.date] = run.score;
-      }
-      save.hintSeen = true;
-    });
+    var prevBest = window.NLR.storage.load().best || 0;
+    var isBest = run.score > prevBest;
+    var awarded = bankRunCoins();
+    var save = window.NLR.storage.load();
     emit('over', {
       score: run.score,
-      best: best,
+      best: save.best,
       isBest: isBest,
       coinsRun: awarded,
-      totalCoins: window.NLR.storage.load().coins,
+      totalCoins: save.coins,
       legend: run.legend,
       mode: run.mode,
       mod: run.mod,
       blurb: blurbFor(run.score, isBest),
-      date: run.date
+      date: run.date,
+      fact: run.legend.fact || '',
+      heritageJust: !!run.heritageJust,
+      canRevive: !run.revived && save.coins >= 15
     });
     emit('phase', { phase: phase });
+  }
+
+  function revive() {
+    if (!run || phase !== 'over' || run.revived) return false;
+    var ok = false;
+    window.NLR.storage.update(function (save) {
+      if (save.coins < 15) return;
+      save.coins -= 15;
+      ok = true;
+    });
+    if (!ok) return false;
+    run.revived = true;
+    run.banked = false;
+    run.coinsRun = 0;
+    run.invuln = 1.8;
+    run.airT = -1;
+    run.slideT = -1;
+    run.riding = null;
+    for (var i = 0; i < run.obstacles.length; i++) {
+      if (run.obstacles[i].z < HIT_Z + 3.2) run.obstacles[i].z = -8;
+    }
+    phase = 'play';
+    toast('You don rise!');
+    emit('phase', { phase: 'play' });
+    return true;
   }
 
   function placeRow(distance) {
@@ -452,9 +694,10 @@
       run.obstacles.push({
         kind: src.kind,
         lane: src.lane,
-        z: SPAWN_Z - overshoot,
+        z: spawnAhead() - overshoot,
         variant: src.variant,
-        resolved: false
+        resolved: false,
+        span: src.kind === 'ramp' ? 12 : (src.kind === 'danfo' ? 3.4 : 0)
       });
     }
     for (i = 0; i < row.pickups.length; i++) {
@@ -462,7 +705,7 @@
       run.pickups.push({
         kind: pickup.kind,
         lane: pickup.lane,
-        z: SPAWN_Z + 2.3 - overshoot,
+        z: spawnAhead() + 2.3 - overshoot,
         got: false
       });
     }
@@ -481,6 +724,21 @@
 
   function step(dt) {
     if (phase === 'pause' || phase === 'over') return;
+    if (phase === 'count') {
+      if (!run) return;
+      run.time += dt;
+      run.scroll += dt * 6;
+      run.countdown -= dt;
+      run.laneT += (run.lane - run.laneT) * Math.min(1, dt * 14);
+      if (run.countdown <= 0) {
+        phase = 'play';
+        run.countdown = 0;
+        if (run.headstartDist) toast('Headstart!');
+        toast('Oya, make we run!');
+        emit('phase', { phase: 'play' });
+      }
+      return;
+    }
     if (phase !== 'play') {
       if (!run) {
         viewTime += dt;
@@ -528,6 +786,17 @@
       }
     }
 
+    if (run.ultT > 0) run.ultT = Math.max(0, run.ultT - dt);
+    if (run.rideT > 0) run.rideT = Math.max(0, run.rideT - dt);
+    if (run.gliderT > 0) run.gliderT = Math.max(0, run.gliderT - dt);
+    else if (run.gliderCd > 0) run.gliderCd = Math.max(0, run.gliderCd - dt);
+    if (run.magnetT > 0) run.magnetT = Math.max(0, run.magnetT - dt);
+    if (run.springT > 0) run.springT = Math.max(0, run.springT - dt);
+    if (run.doubleT > 0) run.doubleT = Math.max(0, run.doubleT - dt);
+    if (run.riding && (run.riding.z < -(run.riding.span || 8) || run.obstacles.indexOf(run.riding) === -1)) {
+      run.riding = null;
+    }
+
     if (run.legend.power === 'charge') {
       if (run.chargeT > 0) {
         run.chargeT -= dt;
@@ -548,13 +817,19 @@
     var speed = Math.min(MAX_SPEED, BASE_SPEED + run.distance * ACCEL);
     if (run.mod && run.mod.speedMul) speed *= run.mod.speedMul;
     if (run.chargeT > 0) speed *= 1.52;
+    if (run.ultT > 0) speed *= 1.32;
+    if (run.rideT > 0) speed *= 1.18;
+    if (run.gliderT > 0) speed *= 1.12;
     run.speed = speed;
 
-    if (run.legend.power === 'magnet') {
+    var magnetLevel = (run.up && run.up.magnet) || 1;
+    var magnetOn = run.legend.power === 'magnet' || magnetLevel > 1 || run.magnetT > 0 || (run.ultT > 0 && run.legend.id === 'jaja');
+    var magnetReach = Math.max(16, run.speed * 0.5);
+    if (magnetOn) {
       for (var m = 0; m < run.pickups.length; m++) {
         var coin = run.pickups[m];
-        if (coin.got || coin.z > 9 || coin.z < 0.2) continue;
-        coin.lane += (run.laneT - coin.lane) * Math.min(1, dt * 7);
+        if (coin.got || coin.z > magnetReach || coin.z < 0.2) continue;
+        coin.lane += (run.laneT - coin.lane) * Math.min(1, dt * (5 + magnetLevel));
         if (Math.abs(coin.lane - run.laneT) < 0.35) coin.z -= dt * 3.2;
       }
     }
@@ -565,9 +840,27 @@
       var ob = run.obstacles[i];
       var prev = ob.z;
       ob.z -= dz;
+      if (run.ultT > 0 && ob.z < 8 && ob.z > -1 && !ob.resolved) {
+        var smashAll = run.legend.id === 'amina';
+        var smashLane = run.legend.id === 'macaulay' || run.legend.id === 'moremi';
+        if (smashAll || (smashLane && Math.abs(run.laneT - ob.lane) < 0.55)) {
+          if (run.legend.id === 'moremi') {
+            run.bonus += 8 * scoreMult();
+            run.coinsRun += 2;
+          }
+          ob.z = -6;
+          ob.resolved = true;
+        }
+      }
       if (!ob.resolved && prev >= HIT_Z && ob.z < HIT_Z) {
         ob.resolved = true;
-        if (hitsPlayer(ob)) onHit(ob);
+        var roofNeed = 0.5 - (((run.up && run.up.sneakers) || 1) - 1) * 0.06 - (run.springT > 0 ? 0.12 : 0);
+        if (ob.kind === 'ramp' && jumpHeight() > Math.max(0.2, roofNeed) && !run.riding) {
+          run.riding = ob;
+          run.roofCount += 1;
+          toast('Danfo roof!');
+          window.NLR.audio.play('power');
+        } else if (hitsPlayer(ob)) onHit(ob);
       }
     }
     if (phase !== 'play') return;
@@ -578,14 +871,16 @@
       var before = pickup.z;
       pickup.z -= dz;
       var close = Math.abs(pickup.lane - run.laneT) < 0.48;
-      var magnetGrab = run.legend.power === 'magnet' && pickup.z < 3.2 && Math.abs(pickup.lane - run.laneT) < 0.32;
+      var magnetGrab = magnetOn && pickup.z < 3.2 && Math.abs(pickup.lane - run.laneT) < 0.32;
       if (magnetGrab || (close && before >= HIT_Z && pickup.z < HIT_Z)) {
         pickup.got = true;
         collect(pickup);
       }
     }
 
-    run.obstacles = run.obstacles.filter(function (ob) { return ob.z > -2; });
+    run.obstacles = run.obstacles.filter(function (ob) {
+      return ob.z > (ob.span ? -ob.span - 1 : -2);
+    });
     run.pickups = run.pickups.filter(function (p) { return !p.got && p.z > -2; });
 
     for (i = run.floaters.length - 1; i >= 0; i--) {
@@ -632,7 +927,7 @@
 
   function snapshot() {
     var legend = run ? run.legend : window.NLR.legendById(window.NLR.storage.load().selected);
-    var live = phase === 'play' || phase === 'pause' || phase === 'over';
+    var live = phase === 'play' || phase === 'pause' || phase === 'over' || phase === 'count';
     var moving = phase === 'play';
     return {
       w: view.w,
@@ -656,6 +951,18 @@
       floaters: moving && run ? run.floaters : [],
       events: run ? run.events : [],
       hint: moving && run && run.hintT > 0,
+      countdown: run ? run.countdown : 0,
+      ultT: run ? run.ultT : 0,
+      ultMeter: run ? run.ultMeter : 0,
+      gliderT: run ? run.gliderT : 0,
+      gliderCd: run ? run.gliderCd : 0,
+      rideT: run ? run.rideT : 0,
+      biome: Math.floor((run ? run.distance : 0) / 500) % 4,
+      jumpCount: run ? run.jumpCount : 0,
+      roofCount: run ? run.roofCount : 0,
+      slideClears: run ? (run.slideClears || 0) : 0,
+      riding: !!(run && run.riding),
+      mult: (run && run.legend && run.legend.power === 'double' ? 2 : 1) + (run && run.heritage ? 1 : 0),
       reduceMotion: reduceMotion,
       score: run ? run.score : 0,
       coinsRun: run ? Math.floor(run.coinsRun) : 0,
@@ -667,6 +974,12 @@
     };
   }
 
+  function present() {
+    var snap = snapshot();
+    if (window.NLR.scene) window.NLR.scene.render(snap, lastDt);
+    if (hooks.onFrame) hooks.onFrame(snap);
+  }
+
   function frame(ts) {
     raf = window.requestAnimationFrame(frame);
     if (!lastTs) lastTs = ts;
@@ -676,9 +989,9 @@
     if (dt < 0) dt = 0;
     lastDt = dt;
     if (!frozen) step(dt);
-    resize();
-    if (window.NLR.draw) window.NLR.draw.render(ctx, snapshot(), dt);
-    if (hooks.onFrame) hooks.onFrame(snapshot());
+    view.w = window.innerWidth || view.w;
+    view.h = window.innerHeight || view.h;
+    present();
   }
 
   function resolveLegend(id) {
@@ -695,11 +1008,19 @@
     opts = opts || {};
     var legend = resolveLegend(opts.legendId);
     var mode = opts.mode === 'daily' ? 'daily' : 'endless';
-    window.NLR.storage.update(function (save) { save.selected = legend.id; });
+    var hs = 0;
+    window.NLR.storage.update(function (save) {
+      save.selected = legend.id;
+      if (save.headstarts > 0) {
+        save.headstarts -= 1;
+        hs = 350;
+      }
+    });
     run = freshRun(legend, mode);
-    phase = 'play';
+    run.headstartDist = hs;
+    run.countdown = 3.2;
+    phase = 'count';
     window.NLR.audio.play('click');
-    toast('Oya, make we run!');
     emit('start', {
       legend: legend,
       mode: mode,
@@ -724,13 +1045,13 @@
   }
 
   function quit() {
-    phase = 'menu';
+    var live = phase === 'play' || phase === 'pause' || phase === 'count';
+    if (live) bankRunCoins();
     var legend = run ? run.legend : resolveLegend();
     run = freshRun(legend, 'endless');
     phase = 'menu';
     run.obstacles = [];
     run.pickups = [];
-    if (!window.NLR.audio.isMuted()) window.NLR.audio.startMusic();
     emit('phase', { phase: 'menu' });
   }
 
@@ -770,43 +1091,90 @@
   }
 
   function init(target, options) {
-    canvas = target;
-    ctx = canvas.getContext('2d');
     hooks = options || {};
+    if (window.NLR.scene) window.NLR.scene.init(target);
     try {
       reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     } catch (err) {
       reduceMotion = false;
     }
     bootIdle();
-    resize();
     if (!raf) raf = window.requestAnimationFrame(frame);
     return selfCheck();
   }
 
   window.NLR = window.NLR || {};
+  function buy(item) {
+    var ok = false;
+    window.NLR.storage.update(function (save) {
+      if (item === 'ride') {
+        if (save.coins < 80) return;
+        save.coins -= 80;
+        save.rides += 1;
+        ok = true;
+      } else if (item === 'headstart') {
+        if (save.coins < 150) return;
+        save.coins -= 150;
+        save.headstarts += 1;
+        ok = true;
+      } else if (save.upgrades && save.upgrades[item]) {
+        var level = save.upgrades[item];
+        if (level >= 5) return;
+        var cost = level * 150;
+        if (save.coins < cost) return;
+        save.coins -= cost;
+        save.upgrades[item] = level + 1;
+        ok = true;
+      }
+    });
+    return ok;
+  }
+
+  function unlockLegend(id) {
+    var legend = window.NLR.legendById(id);
+    if (!legend) return false;
+    var ok = false;
+    window.NLR.storage.update(function (save) {
+      grantUnlocks(save);
+      if (save.unlocked.indexOf(id) === -1) {
+        if (save.coins < legend.unlockCost) return;
+        save.coins -= legend.unlockCost;
+        save.unlocked.push(id);
+      }
+      save.selected = id;
+      ok = true;
+    });
+    return ok;
+  }
+
+  window.NLR.MISSIONS = MISSION_TEMPLATES;
   window.NLR.daily = {
     today: todayKey,
     modFor: modFor,
     mods: MODS,
     preview: previewCourse
   };
-  window.NLR.game = {
+  var api = {
     init: init,
     start: start,
     pause: pause,
     resume: resume,
     quit: quit,
+    revive: revive,
+    buy: buy,
+    unlockLegend: unlockLegend,
     input: input,
+    rank: rankFor,
     getPhase: function () { return phase; },
-    selfCheck: selfCheck,
-    debug: {
+    selfCheck: selfCheck
+  };
+  if (/[?&]debug=1(?:&|$)/.test(window.location.search)) {
+    api.debug = {
       freeze: function (value) { frozen = !!value; },
       tick: function (dt) {
+        lastDt = dt;
         step(dt);
-        resize();
-        if (window.NLR.draw) window.NLR.draw.render(ctx, snapshot(), dt);
-        if (hooks.onFrame) hooks.onFrame(snapshot());
+        present();
       },
       state: function () { return run; },
       set: function (partial) {
@@ -814,12 +1182,20 @@
         Object.keys(partial).forEach(function (key) { run[key] = partial[key]; });
       },
       spawnObstacle: function (kind, lane, z) {
-        run.obstacles.push({ kind: kind, lane: lane, z: z, variant: lane, resolved: false });
+        run.obstacles.push({
+          kind: kind,
+          lane: lane,
+          z: z,
+          variant: lane,
+          resolved: false,
+          span: kind === 'ramp' ? 12 : (kind === 'danfo' ? 3.4 : 0)
+        });
       },
       spawnPickup: function (kind, lane, z) {
         run.pickups.push({ kind: kind, lane: lane, z: z, got: false });
       },
       phase: function () { return phase; }
-    }
-  };
+    };
+  }
+  window.NLR.game = api;
 })();

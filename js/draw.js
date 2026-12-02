@@ -4,8 +4,8 @@
 (function () {
   'use strict';
 
-  var SILHOUETTES = ['agbada', 'wrapper', 'buba', 'tunic', 'gown'];
-  var HEADWEAR = ['fila', 'crown', 'gele', 'turban', 'opobo-cap'];
+  var SILHOUETTES = ['agbada', 'suit', 'wrapper', 'buba', 'tunic', 'gown'];
+  var HEADWEAR = ['fila', 'whitehair', 'crown', 'gele', 'turban', 'opobo-cap'];
   var ROUTES = ['YABA', 'CMS', 'LEKKI', 'IKEJA'];
   var particles = [];
 
@@ -146,6 +146,12 @@
         ctx.arc(0, (-70 + btn * 14) * u, 1.8 * u, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (legend.silhouette === 'suit') {
+      fillRound(ctx, -16 * u, -80 * u, 32 * u, 50 * u, 6 * u, pal.robe);
+      ctx.fillStyle = pal.trim;
+      ctx.fillRect(-4 * u, -62 * u, 8 * u, 5 * u);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-5 * u, -78 * u, 10 * u, 14 * u);
     } else {
       ctx.fillStyle = pal.robe;
       ctx.beginPath();
@@ -217,8 +223,15 @@
         ctx.arc(bead * 4 * u, -100 * u, 1.7 * u, 0, Math.PI * 2);
         ctx.fill();
       }
-    } else if (legend.headwear === 'gele') {
+    } else if (legend.headwear === 'whitehair') {
       ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.ellipse(0, -104 * u, 14 * u, 8 * u, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(-6 * u, -84 * u, 12 * u, 3 * u);
+    } else if (legend.headwear === 'gele') {
+      ctx.fillStyle = (legend.palette && legend.palette.gele) || '#f8fafc';
       ctx.beginPath();
       ctx.ellipse(0, -102 * u, 20 * u, 8 * u, 0, 0, Math.PI * 2);
       ctx.fill();
