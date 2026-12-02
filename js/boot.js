@@ -1,13 +1,3 @@
-import * as THREE from './vendor/three.module.js';
-import { GLTFLoader } from './vendor/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from './vendor/addons/loaders/DRACOLoader.js';
-import { MeshoptDecoder } from './vendor/addons/libs/meshopt_decoder.module.js';
-
-window.THREE = THREE;
-window.GLTFLoader = GLTFLoader;
-window.DRACOLoader = DRACOLoader;
-window.MeshoptDecoder = MeshoptDecoder;
-
 function loadScript(src) {
   return new Promise(function (resolve, reject) {
     var script = document.createElement('script');

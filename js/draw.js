@@ -783,6 +783,13 @@
     ctx.fillStyle = g;
     roundRect(ctx, 0, 0, w, h, 18);
     ctx.fill();
+    var img = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id);
+    if (img) {
+      var ih = h * 0.92;
+      var iw = ih * (img.width / img.height);
+      ctx.drawImage(img, (w - iw) / 2, h - ih, iw, ih);
+      return;
+    }
     var phase = (time || 0.4) * 8;
     legendFigure(ctx, legend, w / 2, h * 0.92, h * 0.78, {
       phase: phase,
@@ -848,7 +855,9 @@
     bg.addColorStop(1, legend.palette.robe);
     ctx.fillStyle = bg;
     ctx.fillRect(390, 180, 300, 340);
-    legendFigure(ctx, legend, 540, 500, 300, { phase: 0.9, bob: 0, slide: false, tuck: false });
+    var face = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id);
+    if (face) ctx.drawImage(face, 400, 190, 280, 320);
+    else legendFigure(ctx, legend, 540, 500, 300, { phase: 0.9, bob: 0, slide: false, tuck: false });
     ctx.restore();
 
     ctx.fillStyle = '#f8fafc';

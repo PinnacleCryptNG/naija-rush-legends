@@ -81,11 +81,16 @@
     });
   }
 
+  function all() {
+    return slots;
+  }
+
   window.NLR = window.NLR || {};
   window.NLR.ads = {
     stats: stats,
     load: load,
     pick: pick,
+    all: all,
     impression: impression,
     tap: tap,
     flush: flush
