@@ -32,16 +32,17 @@
   var lastScroll = 0;
   var skyColor = null;
   var brandTex = null;
+  var lampTex = null;
   var coinTex = null;
   var badgeTex = null;
   var LANE = 3.4;
   var TILE = 16;
 
   var BIOMES = [
-    { fog: 0xf3e2c4, sun: 0xffc56b, hemi: 0xfff6e4, ground: 0xc4b49a, sky: 0x7eb6d6, near: 48, far: 160, night: false, hemiI: 1.05, sunI: 1.75, name: 'Lagos Golden Hour' },
-    { fog: 0xe7dcc8, sun: 0xffe0b0, hemi: 0xfff3e0, ground: 0xb7aa96, sky: 0x8aa888, near: 42, far: 145, night: false, hemiI: 1, sunI: 1.55, name: 'Abeokuta Olumo Rock' },
-    { fog: 0xf7f1e4, sun: 0xfff6df, hemi: 0xfffaf2, ground: 0xd9d0c0, sky: 0xe7dcc4, near: 36, far: 130, night: false, hemiI: 1.1, sunI: 1.4, name: 'Zazzau Harmattan' },
-    { fog: 0x10182a, sun: 0xfff3d0, hemi: 0x9bb6d4, ground: 0x1a120c, sky: 0x070b16, near: 22, far: 78, night: true, hemiI: 0.38, sunI: 0.42, name: 'Lagos Neon Night' }
+    { fog: 0x7eb6d6, sun: 0xffc56b, hemi: 0xfff6e4, ground: 0xc4b49a, sky: 0x7eb6d6, near: 80, far: 250, night: false, hemiI: 1.05, sunI: 1.75, name: 'Lagos Golden Hour' },
+    { fog: 0x8aa888, sun: 0xffe0b0, hemi: 0xfff3e0, ground: 0xb7aa96, sky: 0x8aa888, near: 72, far: 240, night: false, hemiI: 1, sunI: 1.55, name: 'Abeokuta Olumo Rock' },
+    { fog: 0xe7dcc4, sun: 0xfff6df, hemi: 0xfffaf2, ground: 0xd9d0c0, sky: 0xe7dcc4, near: 64, far: 230, night: false, hemiI: 1.1, sunI: 1.4, name: 'Zazzau Harmattan' },
+    { fog: 0x070b16, sun: 0xfff3d0, hemi: 0x9bb6d4, ground: 0x1a120c, sky: 0x070b16, near: 36, far: 180, night: true, hemiI: 0.38, sunI: 0.42, name: 'Lagos Neon Night' }
   ];
 
   var LOOKS = {
@@ -263,24 +264,19 @@
   }
 
   function headlight(group, z) {
-    var cone = new THREE.Mesh(
-      new THREE.ConeGeometry(1.15, 7.5, 10),
-      new THREE.MeshBasicMaterial({ color: 0xfff1c2, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    cone.rotation.x = -Math.PI / 2;
-    cone.position.set(0, 0.7, z - 2.2);
-    cone.visible = false;
-    cone.userData.lamp = true;
-    group.add(cone);
-    var pool = new THREE.Mesh(
-      new THREE.CircleGeometry(2.1, 14),
-      new THREE.MeshBasicMaterial({ color: 0xffe7a0, transparent: true, opacity: 0.5, depthWrite: false })
-    );
-    pool.rotation.x = -Math.PI / 2;
-    pool.position.set(0, 0.08, z - 1.5);
-    pool.visible = false;
-    pool.userData.lamp = true;
-    group.add(pool);
+    var mat = new THREE.MeshBasicMaterial({
+      map: lampTex,
+      color: 0xfff3c4,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    var beam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 8), mat);
+    beam.rotation.x = -Math.PI / 2;
+    beam.position.set(0, 0.12, z - 3.4);
+    beam.visible = false;
+    beam.userData.lamp = true;
+    group.add(beam);
   }
 
   function tagLights(group) {
@@ -361,7 +357,7 @@
     poolFrom('building_shopfront', 4);
     poolFrom('building_kiosk', 4);
     poolFrom('building_apartment', 3);
-    poolFrom('road_tile_3lane', 10);
+    poolFrom('road_tile_3lane', 16);
 
     var lineup = ['building_shopfront', 'building_kiosk', 'building_apartment', 'building_shopfront', 'building_kiosk', 'building_shopfront', 'building_kiosk', 'building_apartment'];
     var used = { building_shopfront: 0, building_kiosk: 0, building_apartment: 0 };
@@ -483,14 +479,12 @@
       obj.userData.varied = true;
       if (obj.material.map) {
         obj.material.map = obj.material.map.clone();
-        obj.material.map.wrapS = THREE.RepeatWrapping;
+        obj.material.map.wrapS = THREE.ClampToEdgeWrapping;
         obj.material.map.wrapT = THREE.RepeatWrapping;
-        obj.material.map.offset.set((seed * 0.37) % 1, (seed * 0.19) % 1);
+        obj.material.map.offset.set(0, (seed * 0.37) % 1);
         obj.material.map.needsUpdate = true;
       }
-      obj.material.color.setScalar(0.96 + (seed % 3) * 0.02);
     });
-    mesh.scale.z *= 1.08;
   }
 
   function signTexture(label, bg) {
@@ -508,11 +502,13 @@
   function varyBuilding(mesh, seed) {
     var labels = ['MAMA PUT', 'SUYA SPOT', 'TAILOR', 'PHARMACY', 'ANKARA', 'POS SHOP'];
     var colors = ['#b42318', '#0f766e', '#1d4ed8', '#b45309', '#7c2d12', '#0f172a'];
+    var tints = [0xc4a574, 0x2a8f8a, 0xc45c3e, 0xf4f1e8, 0x7f9cb3];
+    var tint = new THREE.Color(tints[seed % tints.length]);
     mesh.traverse(function (obj) {
       if (!obj.isMesh || !obj.material || obj.userData.varied) return;
       obj.material = obj.material.clone();
       obj.userData.varied = true;
-      obj.material.color.offsetHSL((seed % 5) * 0.04, 0.04, ((seed % 3) - 1) * 0.04);
+      obj.material.color.lerp(tint, 0.72);
       obj.castShadow = true;
     });
     var sign = new THREE.Mesh(
@@ -554,10 +550,11 @@
       b.scroll = scroll;
       var bz = -b.home + scroll;
       if (bz > 20) {
-        b.home += 18 * 8;
-        bz -= 18 * 8;
+        var span = 12 * buildings.length;
+        b.home += span;
+        bz -= span;
       }
-      b.mesh.visible = bz < 12 && bz > -90;
+      b.mesh.visible = bz < 12 && bz > -220;
       b.mesh.position.set(b.side * 12.5, 0, bz);
       b.mesh.rotation.y = b.side > 0 ? -Math.PI / 2 : Math.PI / 2;
     }
@@ -846,7 +843,7 @@
     fog = new THREE.Fog(BIOMES[0].fog, BIOMES[0].near, BIOMES[0].far);
     scene.fog = fog;
     scene.background = fog.color;
-    camera = new THREE.PerspectiveCamera(52, 1, 0.1, 160);
+    camera = new THREE.PerspectiveCamera(52, 1, 0.1, 320);
     camera.position.set(0, 3.9, 7.2);
     hemi = new THREE.HemisphereLight(0xfff1d0, 0xc4b49a, 0.9);
     scene.add(hemi);
@@ -879,6 +876,21 @@
       ctx.fillText('YOUR BRAND HERE', w / 2, h / 2);
     });
     brandTex.flipY = false;
+    lampTex = (function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      var g = canvas.getContext('2d');
+      var grad = g.createRadialGradient(64, 64, 0, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+      grad.addColorStop(0.28, 'rgba(255,255,255,0.4)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      var tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    })();
     coinTex = sheetTex(128, 128, function (ctx, w, h) {
       ctx.fillStyle = '#f5c400';
       ctx.beginPath();
