@@ -1,0 +1,2641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Naija Legends Rush</title>
+    <!-- Tailwind CSS for responsive UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for procedural Afrobeats music & arcade SFX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b1118;
+            font-family: 'Outfit', sans-serif;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .font-display {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        /* Vibrant Game Buttons */
+        .btn-naija {
+            background: linear-gradient(135deg, #008751 0%, #059669 55%, #00663d 100%);
+            border: 2px solid #facc15;
+            box-shadow: 0 5px 0 #00472a, 0 10px 24px rgba(0, 0, 0, 0.45);
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+        }
+        .btn-naija:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #00472a, 0 14px 28px rgba(0, 0, 0, 0.5);
+        }
+        .btn-naija:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #00472a, 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-gold {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+            border: 2px solid #fef08a;
+            box-shadow: 0 5px 0 #92400e, 0 8px 18px rgba(0, 0, 0, 0.4);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-gold:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #92400e, 0 4px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-purple {
+            background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 60%, #4c1d95 100%);
+            border: 2px solid #e9d5ff;
+            box-shadow: 0 4px 0 #3b0764, 0 8px 18px rgba(0, 0, 0, 0.45);
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .btn-purple:active { transform: translateY(2px); }
+
+        .btn-locked {
+            background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+            border: 2px solid #64748b;
+            box-shadow: 0 4px 0 #0f172a;
+        }
+
+        /* Glassmorphic UI panels */
+        .glass-panel {
+            background: rgba(11, 20, 28, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(250, 204, 21, 0.32);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+        }
+
+        /* Character selection cards */
+        .char-card {
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            border: 2px solid rgba(255, 255, 255, 0.12);
+            background: rgba(16, 28, 36, 0.80);
+            position: relative;
+        }
+        .char-card:hover {
+            border-color: rgba(250, 204, 21, 0.55);
+            transform: translateY(-2px);
+        }
+        .char-card.selected {
+            border-color: #facc15;
+            background: linear-gradient(160deg, rgba(0, 135, 81, 0.84), rgba(14, 34, 42, 0.95));
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 8px 22px rgba(250, 204, 21, 0.28);
+        }
+        .char-card.locked-card {
+            opacity: 0.86;
+        }
+
+        /* Ankara geometric trim */
+        .ankara-bar {
+            height: 6px;
+            background: repeating-linear-gradient(
+                90deg,
+                #008751 0px, #008751 18px,
+                #facc15 18px, #facc15 26px,
+                #dc2626 26px, #dc2626 34px,
+                #f8fafc 34px, #f8fafc 42px
+            );
+        }
+
+        /* Toast pop animation */
+        @keyframes popFade {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.86); }
+            14% { opacity: 1; transform: translate(-50%, 0) scale(1.05); }
+            84% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -22px) scale(0.95); }
+        }
+        .toast-anim {
+            animation: popFade 1.85s ease forwards;
+        }
+
+        /* Pulsing Ultimate Ready */
+        @keyframes ultPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); transform: scale(1); }
+            50% { box-shadow: 0 0 24px 6px rgba(250, 204, 21, 0.55); transform: scale(1.06); }
+        }
+        .ult-ready {
+            animation: ultPulse 1.1s infinite;
+        }
+
+        /* On-screen touch controls */
+        .touch-pad-btn {
+            background: rgba(11, 20, 26, 0.58);
+            border: 1.5px solid rgba(250, 204, 21, 0.48);
+            backdrop-filter: blur(6px);
+            transition: background 0.1s, transform 0.1s;
+        }
+        .touch-pad-btn:active {
+            background: rgba(0, 135, 81, 0.9);
+            transform: scale(0.92);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Main 2.5D Realistic Perspective Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Hidden Audio element for custom user Nigerian MP3 tracks -->
+        <audio id="custom-audio" preload="auto"></audio>
+        <input type="file" id="mp3-upload-input" accept="audio/*" multiple class="hidden" />
+
+        <!-- Dynamic Toast / Mission / Powerup Notification -->
+        <div id="toast-container" class="pointer-events-none fixed top-24 left-1/2 z-50"></div>
+
+        <!-- TOP HUD (Active Gameplay) -->
+        <div id="hud" class="hidden fixed top-0 left-0 right-0 z-20 p-2.5 sm:p-4 pointer-events-none">
+            <div class="max-w-6xl mx-auto flex items-start justify-between gap-2">
+                <!-- Left: Portrait, Score, Multiplier, Cowries -->
+                <div class="glass-panel rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-2.5 sm:gap-3.5 pointer-events-auto">
+                    <div id="hud-portrait" class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 border-amber-400 bg-slate-900 shrink-0"></div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] uppercase tracking-wider text-emerald-300 font-semibold">Score</span>
+                            <span id="hud-mult" class="px-1.5 py-0.2 rounded bg-amber-400/20 border border-amber-400/50 text-amber-300 font-display font-bold text-[10px]">1x</span>
+                        </div>
+                        <div id="hud-score" class="font-display text-lg sm:text-2xl font-bold text-white leading-tight">0</div>
+                    </div>
+                    <div class="h-7 w-px bg-white/15"></div>
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">🐚 Cowries</div>
+                        <div id="hud-coins" class="font-display text-lg sm:text-2xl font-bold text-amber-400 leading-tight">0</div>
+                    </div>
+                    <div class="hidden md:block h-7 w-px bg-white/15"></div>
+                    <div class="hidden md:block">
+                        <div id="hud-biome" class="text-[10px] uppercase tracking-wider text-sky-300 font-semibold">Lagos</div>
+                        <div id="hud-distance" class="font-display text-xl font-bold text-white leading-tight">0m</div>
+                    </div>
+                </div>
+
+                <!-- Center: Ultimate Meter & Active Powerups -->
+                <div class="hidden sm:flex flex-col items-center gap-1.5">
+                    <div class="glass-panel rounded-full px-3 py-1 flex items-center gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Heritage Ult</span>
+                        <div class="w-28 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-white/15">
+                            <div id="hud-ult-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500 transition-all duration-150" style="width: 0%"></div>
+                        </div>
+                        <span id="hud-ult-pct" class="font-display text-xs font-bold text-white w-8 text-right">0%</span>
+                    </div>
+                    <div id="powerup-indicators" class="flex items-center gap-1.5 flex-wrap justify-center"></div>
+                </div>
+
+                <!-- Right: Record + Radio Mini + Mute + Pause -->
+                <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                    <button id="btn-hud-rec" title="Record Gameplay Video" class="glass-panel rounded-xl px-2.5 py-2 text-white hover:border-red-400 transition cursor-pointer flex items-center gap-1.5">
+                        <span id="hud-rec-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-red-500"></span>
+                <!-- Right: Radio Mini + Mute + Pause -->
+                <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+                    <button id="btn-hud-radio" title="Next Track" class="glass-panel rounded-xl px-2.5 py-2 text-white hover:border-amber-400 transition cursor-pointer flex items-center gap-1.5 max-w-[140px]">
+                        <span class="text-sm">🎵</span>
+                        <span id="hud-track-name" class="text-[11px] font-semibold text-amber-200 truncate hidden sm:inline">Lagos Hype</span>
+                    </button>
+                    <button id="btn-mute" aria-label="Toggle Sound" class="glass-panel rounded-xl p-2 sm:p-2.5 text-white hover:border-amber-400 transition cursor-pointer">
+                        <span id="mute-icon" class="text-base sm:text-lg leading-none">🔊</span>
+                    </button>
+                    <button id="btn-pause" aria-label="Pause Game" class="glass-panel rounded-xl p-2 sm:p-2.5 text-white hover:border-amber-400 transition cursor-pointer">
+                        <span class="text-base sm:text-lg leading-none">⏸️</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Powerup Badges Row -->
+            <div id="powerup-indicators-mobile" class="sm:hidden flex items-center justify-center gap-1.5 mt-2 flex-wrap"></div>
+
+            <!-- Headstart Quick-Trigger Banner (First 3.5s of Run if owned) -->
+            <div id="headstart-prompt" class="hidden mt-3 flex justify-center pointer-events-auto">
+                <button id="btn-use-headstart" class="btn-gold px-5 py-2 rounded-full font-display font-bold text-sm text-slate-900 flex items-center gap-2 cursor-pointer">
+                    <span>🚀 EXPRESSWAY HEADSTART (<span id="headstart-count-hud">0</span>)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ACTIVE ABILITY BUTTONS (Right-Bottom during run: Street Ride & Legend Ultimate) -->
+        <div id="ability-buttons" class="hidden fixed bottom-24 right-3 sm:right-5 z-20 flex flex-col gap-2.5 pointer-events-auto">
+            <!-- Legend Ultimate Trigger -->
+            <button id="btn-trigger-ult" class="glass-panel rounded-2xl px-3.5 py-2.5 text-center border-2 border-white/20 opacity-60 cursor-pointer transition">
+                <div class="text-lg leading-none">⚡</div>
+                <div class="font-display text-[10px] font-bold text-amber-300 mt-0.5">ULT [E]</div>
+                <div id="btn-ult-pct" class="text-[10px] font-bold text-white">0%</div>
+            </button>
+            <!-- Street Ride (Power Okada / Hoverboard) Trigger -->
+            <button id="btn-trigger-ride" class="glass-panel rounded-2xl px-3.5 py-2.5 text-center border-2 border-emerald-400/60 hover:border-amber-400 cursor-pointer transition">
+                <div class="text-lg leading-none">🏍️</div>
+                <div class="font-display text-[10px] font-bold text-emerald-300 mt-0.5">RIDE [B]</div>
+                <div id="hud-ride-count" class="text-[11px] font-bold text-white">x3</div>
+            </button>
+        </div>
+
+        <!-- ON-SCREEN TOUCH CONTROLS (Bottom Center) -->
+        <div id="mobile-controls" class="hidden fixed bottom-3 left-0 right-0 z-20 px-4 pointer-events-none">
+            <div class="max-w-md mx-auto flex items-center justify-between gap-3">
+                <div class="flex gap-2 pointer-events-auto">
+                    <button id="ctrl-left" class="touch-pad-btn w-14 h-14 rounded-2xl text-white text-2xl flex items-center justify-center shadow-lg cursor-pointer" aria-label="Move Left">◀</button>
+                    <button id="ctrl-right" class="touch-pad-btn w-14 h-14 rounded-2xl text-white text-2xl flex items-center justify-center shadow-lg cursor-pointer" aria-label="Move Right">▶</button>
+                </div>
+                <div class="flex gap-2 pointer-events-auto">
+                    <button id="ctrl-slide" class="touch-pad-btn w-14 h-14 rounded-2xl text-white text-2xl flex items-center justify-center shadow-lg cursor-pointer" aria-label="Slide">▼</button>
+                    <button id="ctrl-jump" class="touch-pad-btn w-14 h-14 rounded-2xl text-amber-300 text-2xl flex items-center justify-center shadow-lg cursor-pointer" aria-label="Jump">▲</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- START & CHARACTER SELECTION OVERLAY -->
+        <div id="menu-screen" class="fixed inset-0 z-30 flex flex-col justify-between p-3 sm:p-5 pointer-events-none overflow-y-auto no-scrollbar">
+            <!-- Top Bar: Title, Wallet, Missions, Shop, Tutorial, Share -->
+            <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 pointer-events-auto">
+                <div class="glass-panel rounded-2xl px-3.5 py-2 sm:px-5 sm:py-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                        <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-amber-300">Rank <span id="menu-mult">1x</span> • Nigerian Heritage Runner</span>
+                    </div>
+                    <h1 class="font-display text-xl sm:text-3xl font-bold text-white tracking-tight">
+                        NAIJA <span class="text-amber-400">LEGENDS</span> RUSH
+                    </h1>
+                </div>
+
+                <!-- Wallet & Action Pills -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <!-- Cowrie Bank -->
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2">
+                        <span class="text-lg">🐚</span>
+                        <div>
+                            <div class="text-[9px] uppercase tracking-wider text-amber-300 font-bold">Cowries</div>
+                            <div id="menu-bank" class="font-display text-base sm:text-lg font-bold text-white leading-none">0</div>
+                        </div>
+                    </div>
+
+                    <!-- High Score -->
+                    <div class="glass-panel rounded-2xl px-3.5 py-2 hidden md:block">
+                        <div class="text-[9px] uppercase tracking-wider text-emerald-300 font-bold">Best</div>
+                        <div id="menu-highscore" class="font-display text-lg font-bold text-emerald-400 leading-none">0</div>
+                    </div>
+
+                    <!-- Missions Button -->
+                    <button id="btn-open-missions" class="btn-purple rounded-2xl px-3.5 py-2.5 text-white font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
+                        <span>🎯</span>
+                        <span>MISSIONS</span>
+                        <span id="missions-badge" class="bg-amber-400 text-slate-900 text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">3</span>
+                    </button>
+
+                    <!-- Balogun Market Shop Button -->
+                    <button id="btn-open-shop" class="btn-gold rounded-2xl px-3.5 py-2.5 text-slate-900 font-display font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
+                        <span>🛒</span>
+                        <span>SHOP</span>
+                    </button>
+
+                    <!-- Mute -->
+                    <button id="menu-mute" aria-label="Toggle Sound" class="glass-panel rounded-2xl p-2.5 text-white hover:border-amber-400 transition cursor-pointer">
+                        <span id="menu-mute-icon" class="text-lg">🔊</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Naija Legends Radio Bar (Middle-Top Floating) -->
+            <div class="w-full max-w-6xl mx-auto my-2 flex justify-center sm:justify-end pointer-events-auto">
+                <div class="glass-panel rounded-2xl px-3 py-1.5 flex items-center gap-2 sm:gap-3 text-xs">
+                    <span class="text-amber-400 font-bold">📻 RADIO:</span>
+                    <span id="menu-track-name" class="text-white font-semibold max-w-[140px] sm:max-w-[200px] truncate">Lagos Hype (Afrobeats)</span>
+                    <button id="btn-prev-track" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer" title="Previous Station">⏮</button>
+                    <button id="btn-next-track" class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer" title="Next Station">⏭</button>
+                    <button id="btn-upload-mp3" class="px-2.5 py-1 rounded-lg bg-emerald-700/90 hover:bg-emerald-600 border border-emerald-400/50 text-white font-bold cursor-pointer" title="Load your own Nigerian MP3 songs">
+                        + Add MP3
+                    </button>
+                </div>
+            </div>
+
+            <!-- Featured Illustrated Legend Portrait Showcase + Selector -->
+            <div class="w-full max-w-6xl mx-auto mt-auto glass-panel rounded-3xl overflow-hidden pointer-events-auto">
+                <div class="ankara-bar w-full"></div>
+                <div class="p-3.5 sm:p-5">
+                    <!-- Selected Legend Spotlight -->
+                    <div class="flex flex-col md:flex-row items-center md:items-stretch gap-4 mb-4">
+                        <!-- High-Detail 2D Historical Portrait Card -->
+                        <div class="relative w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border-2 border-amber-400/90 shadow-2xl shrink-0 bg-gradient-to-b from-amber-900/40 to-slate-950">
+                            <div id="featured-portrait" class="w-full h-full"></div>
+                            <div id="featured-lock-overlay" class="hidden absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center">
+                                <span class="text-3xl">🔒</span>
+                                <span id="featured-lock-price" class="font-display font-bold text-xs text-amber-300 mt-1">350 🐚</span>
+                            </div>
+                            <div id="featured-perk-pill" class="absolute bottom-1.5 left-1.5 right-1.5 bg-black/80 backdrop-blur-sm text-[10px] font-bold text-amber-300 text-center py-0.5 px-1.5 rounded-lg border border-amber-400/30 truncate">
+                                Press Wave Dash
+                            </div>
+                        </div>
+
+                        <!-- Legend Bio, Ultimate & Play/Unlock CTA -->
+                        <div class="flex-1 flex flex-col justify-between text-center md:text-left">
+                            <div>
+                                <div class="flex items-center justify-center md:justify-start gap-2 flex-wrap">
+                                    <h2 id="selected-name" class="font-display text-2xl sm:text-3xl font-bold text-amber-400">Herbert Macaulay</h2>
+                                    <span id="selected-era" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-800/90 text-emerald-100 border border-emerald-500/40">Lagos • 1864–1946</span>
+                                    <span id="selected-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">UNLOCKED</span>
+                                </div>
+                                <p id="selected-bio" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed max-w-2xl"></p>
+                                <div class="mt-1.5 text-xs text-emerald-300">
+                                    <strong>⚡ Ultimate:</strong> <span id="selected-ult-desc" class="text-slate-100"></span>
+                                </div>
+                                <div id="selected-unlock-hint" class="hidden mt-1 text-xs text-amber-300 font-semibold"></div>
+                            </div>
+
+                            <div class="mt-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div class="text-[11px] text-slate-300">
+                                    <strong class="text-amber-300">Pro Tip:</strong> Hit <strong class="text-white">Danfo Ramps</strong> to run on roofs • Double-tap / <kbd class="px-1 rounded bg-white/10">B</kbd> for <strong class="text-emerald-300">Power Okada</strong>!
+                                </div>
+                                <button id="btn-start" class="btn-naija w-full sm:w-auto px-7 py-3 rounded-2xl font-display text-lg sm:text-xl font-bold text-white tracking-wide flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                                    <span id="btn-start-text">RUN LAGOS</span>
+                                    <span id="btn-start-icon">▶</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5 Playable Nigerian Legends Selector Row (Only 1 unlocked by default!) -->
+                    <div id="character-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-2.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BALOGUN MARKET SHOP MODAL -->
+        <div id="shop-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+            <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+                <div class="ankara-bar shrink-0"></div>
+                <div class="p-4 sm:p-5 flex items-center justify-between border-b border-white/10 shrink-0">
+                    <div>
+                        <h2 class="font-display text-2xl font-bold text-white">🛒 BALOGUN MARKET SHOP</h2>
+                        <p class="text-xs text-emerald-300">Upgrade Power-Ups & Stock Up on Street Rides</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="bg-slate-900/90 border border-amber-400/40 rounded-xl px-3 py-1.5 flex items-center gap-1.5">
+                            <span>🐚</span>
+                            <span id="shop-bank" class="font-display font-bold text-amber-400">0</span>
+                        </div>
+                        <button id="btn-close-shop" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-red-500/80 text-white font-bold cursor-pointer">✕</button>
+                    </div>
+                </div>
+                <div id="shop-items-container" class="p-4 sm:p-5 overflow-y-auto space-y-3"></div>
+            </div>
+        </div>
+
+        <!-- HERITAGE MISSIONS MODAL -->
+        <div id="missions-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+            <div class="glass-panel rounded-3xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden">
+                <div class="ankara-bar shrink-0"></div>
+                <div class="p-4 sm:p-5 flex items-center justify-between border-b border-white/10 shrink-0">
+                    <div>
+                        <h2 class="font-display text-2xl font-bold text-white">🎯 HERITAGE MISSIONS</h2>
+                        <p class="text-xs text-purple-300">Complete all 3 missions to permanently boost your Score Multiplier (+1x)!</p>
+                    </div>
+                    <button id="btn-close-missions" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-red-500/80 text-white font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 sm:p-5 overflow-y-auto space-y-3">
+                    <div class="bg-emerald-950/70 border border-emerald-500/30 rounded-2xl p-3 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm text-emerald-200 font-semibold">Current Permanent Multiplier:</span>
+                        <span id="missions-mult-display" class="font-display text-xl font-bold text-amber-400">1x</span>
+                    </div>
+                    <div id="missions-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAUSE OVERLAY -->
+        <div id="pause-screen" class="hidden fixed inset-0 z-30 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl w-full max-w-sm overflow-hidden text-center">
+                <div class="ankara-bar"></div>
+                <div class="p-6">
+                    <h2 class="font-display text-3xl font-bold text-white mb-1">GAME PAUSED</h2>
+                    <p class="text-sm text-emerald-200 mb-5">Catch your breath on the Third Mainland.</p>
+                    <div class="flex flex-col gap-3">
+                        <button id="btn-resume" class="btn-naija w-full py-3 rounded-2xl font-display text-lg font-bold text-white cursor-pointer">RESUME RUN</button>
+                        <button id="btn-pause-menu" class="btn-gold w-full py-2.5 rounded-2xl font-display text-base font-bold text-slate-900 cursor-pointer">MAIN MENU</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME OVER OVERLAY -->
+        <div id="gameover-screen" class="hidden fixed inset-0 z-30 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="glass-panel rounded-3xl w-full max-w-md overflow-hidden">
+                <div class="ankara-bar"></div>
+                <div class="p-5 sm:p-6 text-center">
+                    <div class="flex items-center justify-center gap-3 mb-2">
+                        <div id="go-portrait" class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-amber-400 shadow-lg shrink-0"></div>
+                        <div class="text-left">
+                            <div class="inline-block px-2.5 py-0.5 rounded-full bg-red-500/20 border border-red-400/40 text-red-300 text-[10px] font-bold uppercase tracking-wider">
+                                Lagos Traffic Stop!
+                            </div>
+                            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">RUN COMPLETE</h2>
+                            <p id="gameover-legend-tag" class="text-xs sm:text-sm text-amber-300 font-semibold"></p>
+                        </div>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-3 gap-2.5 my-3.5">
+                        <div class="bg-white/5 rounded-2xl p-2.5 border border-white/10">
+                            <div class="text-[10px] uppercase text-slate-300">Score</div>
+                            <div id="go-score" class="font-display text-lg sm:text-xl font-bold text-white">0</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-2.5 border border-white/10">
+                            <div class="text-[10px] uppercase text-amber-300">+Cowries</div>
+                            <div id="go-coins" class="font-display text-lg sm:text-xl font-bold text-amber-400">+0</div>
+                        </div>
+                        <div class="bg-white/5 rounded-2xl p-2.5 border border-white/10">
+                            <div class="text-[10px] uppercase text-emerald-300">Total Bank</div>
+                            <div id="go-bank" class="font-display text-lg sm:text-xl font-bold text-emerald-400">0</div>
+                        </div>
+                    </div>
+
+                    <!-- Unlock Ready Alert (appears if player can now afford a locked legend!) -->
+                    <div id="go-unlock-nudge" class="hidden mb-3 bg-amber-500/20 border border-amber-400 rounded-xl p-2.5 text-xs font-bold text-amber-200"></div>
+
+                    <!-- Historical Fact Box -->
+                    <div class="bg-emerald-950/75 border border-emerald-500/30 rounded-2xl p-3 text-left mb-4">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-1">📜 Nigerian Heritage Fact</div>
+                        <p id="go-fact" class="text-xs text-slate-200 leading-relaxed"></p>
+                    </div>
+
+                    <div class="flex gap-2.5">
+                        <button id="btn-retry" class="btn-naija flex-1 py-3 rounded-2xl font-display text-base sm:text-lg font-bold text-white cursor-pointer">RUN AGAIN ↻</button>
+                        <button id="btn-go-shop" class="btn-purple px-4 py-3 rounded-2xl font-display text-base font-bold text-white cursor-pointer">🛒</button>
+                        <button id="btn-go-menu" class="btn-gold flex-1 py-3 rounded-2xl font-display text-base sm:text-lg font-bold text-slate-900 cursor-pointer">LEGENDS</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * NAIJA LEGENDS RUSH — GAMER EDITION
+         * - Only 1 Legend unlocked by default (Herbert Macaulay); 4 Legends unlockable via Cowries OR Milestones!
+         * - Heritage Missions system that permanently levels up your Score Multiplier (+1x per mission set).
+         * - Balogun Market Shop: Upgrade Sky-Glider, Magnet, Spring Sandals, 2x Boost, and buy Power Okada Street Rides & Headstarts.
+         * - Subway Surfers-style Danfo Roof-Running (via Danfo Ramps or Aso-Oke Spring Sandals).
+         * - Unique Legend Ultimates (chargeable Heritage Meter).
+         * - Dynamic Nigerian Biomes (Lagos Golden Hour -> Abeokuta Olumo Rock -> Zazzau Harmattan -> Lagos Neon Night).
+         * - Naija Legends Radio + Auto-Finish 18s Tutorial Video Maker + Reliable Share Modal!
+         */
+
+        // =========================================================================
+        // 1. NIGERIAN LEGENDS ROSTER (ONLY 1 UNLOCKED BY DEFAULT!)
+        // =========================================================================
+        const LEGENDS = [
+            {
+                id: 'macaulay',
+                name: 'Herbert Macaulay',
+                shortName: 'H. Macaulay',
+                era: 'Lagos • 1864–1946',
+                perk: 'Press Wave Dash',
+                ultDesc: 'Surges ahead on a golden wave of Lagos Daily News headlines, smashing all traffic!',
+                ultColor: '#38bdf8',
+                cost: 0,
+                milestoneText: 'Starter Legend (Unlocked)',
+                bio: 'Civil engineer, surveyor, journalist, and Father of Nigerian Nationalism—recognized by his iconic white handlebar mustache and tailored suit.',
+                fact: 'Herbert Macaulay founded Nigeria’s first political party (NNDP) in 1923, edited the Lagos Daily News, and appeared on Nigeria’s classic ₦1 note.',
+                runnerColors: { skin: '#5c341f', coat: '#e5e0d5', coatShade: '#c4bdb0', pants: '#2c3540', hair: '#e8edf2', accent: '#991b1b', shoes: '#1c1917' }
+            },
+            {
+                id: 'moremi',
+                name: 'Queen Moremi Ajasoro',
+                shortName: 'Queen Moremi',
+                era: 'Ile-Ife • 12th Century',
+                perk: 'Sacred Edi Flame',
+                ultDesc: 'Ignites an invincible fire aura that burns barriers into bonus Cowries!',
+                ultColor: '#f97316',
+                cost: 300,
+                milestoneType: 'distance',
+                milestoneTarget: 650,
+                milestoneText: 'Buy for 300 🐚 OR reach 650m in a single run',
+                bio: 'Legendary Yoruba queen of Ile-Ife whose courage liberated her people. Adorned in royal coral beads, sculpted crown, and carrying the sacred torch.',
+                fact: 'Queen Moremi is honored annually during the Edi Festival in Ile-Ife, where her 42-foot statue stands near the Ooni’s palace.',
+                runnerColors: { skin: '#59301b', coat: '#991b1b', coatShade: '#6e1111', pants: '#b45309', hair: '#1a120d', accent: '#facc15', shoes: '#451a03' }
+            },
+            {
+                id: 'amina',
+                name: 'Queen Amina of Zazzau',
+                shortName: 'Queen Amina',
+                era: 'Zazzau • 1533–1610',
+                perk: 'Zazzau War Charge',
+                ultDesc: 'Unleashes an unstoppable armored warrior charge that smashes straight through Danfos!',
+                ultColor: '#eab308',
+                cost: 650,
+                milestoneType: 'missions',
+                milestoneTarget: 3,
+                milestoneText: 'Buy for 650 🐚 OR complete 3 Heritage Missions',
+                bio: 'Fearless Hausa warrior queen and strategist who ruled Zazzau for 34 years, fortifying Northern cities with Ganuwar Amina.',
+                fact: 'Queen Amina expanded Zazzau’s influence across trans-Saharan trade routes and remains one of Africa’s greatest military leaders.',
+                runnerColors: { skin: '#643820', coat: '#1e3a8a', coatShade: '#172554', pants: '#1e293b', hair: '#f8fafc', accent: '#b91c1c', shoes: '#572d12' }
+            },
+            {
+                id: 'funmilayo',
+                name: 'Funmilayo Ransome-Kuti',
+                shortName: 'F. Ransome-Kuti',
+                era: 'Abeokuta • 1900–1978',
+                perk: 'Pioneer Roadster',
+                ultDesc: 'Honoring the first Nigerian woman to drive a car—cruises invincibly at turbo speed!',
+                ultColor: '#a855f7',
+                cost: 1100,
+                milestoneType: 'distance',
+                milestoneTarget: 1400,
+                milestoneText: 'Buy for 1,100 🐚 OR reach 1,400m in a single run',
+                bio: 'Educator, suffragist, first Nigerian woman to drive a car, and fearless women’s rights leader—remembered for her regal Yoruba gele and spectacles.',
+                fact: 'Known as "The Mother of Africa," Chief Funmilayo Ransome-Kuti led the Abeokuta Women’s Union and was Fela Kuti’s mother.',
+                runnerColors: { skin: '#5e3520', coat: '#0f766e', coatShade: '#115e59', pants: '#1e3a5f', hair: '#d97706', accent: '#fef08a', shoes: '#292524' }
+            },
+            {
+                id: 'jaja',
+                name: 'King Jaja of Opobo',
+                shortName: 'King Jaja',
+                era: 'Opobo • 1821–1891',
+                perk: 'Opobo Gold Vortex',
+                ultDesc: 'Summons a royal trade-wind vortex that pulls all Cowries at 3x value while invincible!',
+                ultColor: '#10b981',
+                cost: 1800,
+                milestoneType: 'missions',
+                milestoneTarget: 6,
+                milestoneText: 'Buy for 1,800 🐚 OR complete 6 Heritage Missions',
+                bio: 'Visionary founder and Amanyanabo of Opobo Kingdom who rose from humble beginnings to become one of West Africa’s most powerful sovereigns.',
+                fact: 'King Jaja built Opobo into a thriving palm-oil export powerhouse, established modern schools, and defended Niger Delta sovereignty.',
+                runnerColors: { skin: '#552f1b', coat: '#065f46', coatShade: '#064e3b', pants: '#9a3412', hair: '#1e293b', accent: '#facc15', shoes: '#1c1917' }
+            }
+        ];
+
+        // =========================================================================
+        // 2. PERSISTENT SAVE PROFILE (BANK, UNLOCKS, UPGRADES, MISSIONS)
+        // =========================================================================
+        const SAVE_KEY = 'naija_legends_rush_gamer_v2';
+
+        const MISSION_TEMPLATES = [
+            { type: 'coins_run', target: 35, reward: 120, label: 'Collect 35 Cowries in one run' },
+            { type: 'jumps', target: 8, reward: 100, label: 'Jump 8 times in one run' },
+            { type: 'slides', target: 5, reward: 110, label: 'Slide under 5 obstacles' },
+            { type: 'distance_run', target: 450, reward: 150, label: 'Run 450m in a single run' },
+            { type: 'roofs', target: 2, reward: 160, label: 'Land on 2 Danfo roofs' },
+            { type: 'use_ride', target: 1, reward: 130, label: 'Activate a Power Okada Ride' },
+            { type: 'use_ult', target: 1, reward: 180, label: 'Unleash a Legend Ultimate' },
+            { type: 'coins_run', target: 75, reward: 220, label: 'Collect 75 Cowries in one run' },
+            { type: 'distance_run', target: 900, reward: 260, label: 'Reach 900m (Abeokuta Biome)' }
+        ];
+
+        const defaultProfile = {
+            bankCoins: 100,
+            highScore: 0,
+            unlockedLegends: ['macaulay'],
+            selectedLegendId: 'macaulay',
+            multiplier: 1,
+            totalMissionsCompleted: 0,
+            missionCursor: 0,
+            activeMissions: [],
+            streetRides: 3,
+            headstarts: 1,
+            upgrades: {
+                jetpack: 1,
+                magnet: 1,
+                sneakers: 1,
+                double: 1
+            }
+        };
+
+        let profile = JSON.parse(JSON.stringify(defaultProfile));
+
+        function loadProfile() {
+            try {
+                const raw = localStorage.getItem(SAVE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    profile = Object.assign(JSON.parse(JSON.stringify(defaultProfile)), parsed);
+                    profile.upgrades = Object.assign(JSON.parse(JSON.stringify(defaultProfile.upgrades)), parsed.upgrades || {});
+                    if (!Array.isArray(profile.unlockedLegends) || profile.unlockedLegends.length === 0) {
+                        profile.unlockedLegends = ['macaulay'];
+                    }
+                }
+            } catch (e) {}
+            ensureActiveMissions();
+            saveProfile();
+        }
+
+        function saveProfile() {
+            try { localStorage.setItem(SAVE_KEY, JSON.stringify(profile)); } catch (e) {}
+        }
+
+        function ensureActiveMissions() {
+            if (!profile.activeMissions || profile.activeMissions.length < 3) {
+                profile.activeMissions = [];
+                for (let i = 0; i < 3; i++) {
+                    const tpl = MISSION_TEMPLATES[(profile.missionCursor + i) % MISSION_TEMPLATES.length];
+                    profile.activeMissions.push({ ...tpl, progress: 0, done: false });
+                }
+            }
+        }
+
+        function updateMissionProgress(type, amount, isAbsolute = false) {
+            let allDoneNow = true;
+            profile.activeMissions.forEach(m => {
+                if (m.done) return;
+                if (m.type === type) {
+                    m.progress = isAbsolute ? Math.max(m.progress, amount) : m.progress + amount;
+                    if (m.progress >= m.target) {
+                        m.progress = m.target;
+                        m.done = true;
+                        profile.bankCoins += m.reward;
+                        profile.totalMissionsCompleted += 1;
+                        AudioEngine.playPowerup();
+                        showToast(`🎯 MISSION COMPLETE! +${m.reward} 🐚`, 'bg-purple-600/95');
+                        checkMilestoneUnlocks();
+                    }
+                }
+                if (!m.done) allDoneNow = false;
+            });
+
+            if (allDoneNow && profile.activeMissions.length === 3) {
+                profile.multiplier += 1;
+                profile.missionCursor = (profile.missionCursor + 3) % MISSION_TEMPLATES.length;
+                profile.activeMissions = [];
+                ensureActiveMissions();
+                showToast(`🔥 RANK UP! Permanent Multiplier is now ${profile.multiplier}x!`, 'bg-amber-600/95');
+            }
+            saveProfile();
+        }
+
+        function checkMilestoneUnlocks() {
+            LEGENDS.forEach(leg => {
+                if (profile.unlockedLegends.includes(leg.id)) return;
+                if (leg.milestoneType === 'distance' && state.distance >= leg.milestoneTarget) {
+                    profile.unlockedLegends.push(leg.id);
+                    showToast(`👑 MILESTONE UNLOCKED: ${leg.name}!`, 'bg-amber-500/95');
+                    saveProfile();
+                } else if (leg.milestoneType === 'missions' && profile.totalMissionsCompleted >= leg.milestoneTarget) {
+                    profile.unlockedLegends.push(leg.id);
+                    showToast(`👑 MILESTONE UNLOCKED: ${leg.name}!`, 'bg-amber-500/95');
+                    saveProfile();
+                }
+            });
+        }
+
+        // =========================================================================
+        // 3. 2D ILLUSTRATED PORTRAITS (SVG)
+        // =========================================================================
+        function getLegendPortraitSVG(id) {
+            const commonDefs = `
+                <defs>
+                    <radialGradient id="bg-${id}" cx="50%" cy="35%" r="70%">
+                        <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.45"/>
+                        <stop offset="65%" stop-color="#1e293b" stop-opacity="0.92"/>
+                        <stop offset="100%" stop-color="#0b131a"/>
+                    </radialGradient>
+                    <linearGradient id="skin-${id}" x1="25%" y1="15%" x2="80%" y2="90%">
+                        <stop offset="0%" stop-color="#855033"/>
+                        <stop offset="50%" stop-color="#5e341e"/>
+                        <stop offset="100%" stop-color="#3c1f10"/>
+                    </linearGradient>
+                    <linearGradient id="gold-${id}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fef08a"/>
+                        <stop offset="50%" stop-color="#eab308"/>
+                        <stop offset="100%" stop-color="#a16207"/>
+                    </linearGradient>
+                </defs>
+            `;
+
+            if (id === 'macaulay') {
+                return `
+                <svg viewBox="0 0 160 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    ${commonDefs}
+                    <rect width="160" height="160" fill="url(#bg-macaulay)"/>
+                    <circle cx="80" cy="70" r="64" fill="none" stroke="#facc15" stroke-opacity="0.16" stroke-width="2"/>
+                    <path d="M18 160 C22 126, 46 116, 80 116 C114 116, 138 126, 142 160 Z" fill="#e2ddd2"/>
+                    <path d="M18 160 C22 128, 44 120, 62 119 L74 160 Z" fill="#cfc9bc"/>
+                    <path d="M142 160 C138 128, 116 120, 98 119 L86 160 Z" fill="#c4bdb0"/>
+                    <polygon points="65,116 95,116 80,152" fill="#f8fafc"/>
+                    <path d="M66 113 L80 123 L94 113 L92 122 L80 128 L68 122 Z" fill="#ffffff"/>
+                    <path d="M66 123 L79 127 L66 132 Z M94 123 L81 127 L94 132 Z" fill="#991b1b"/>
+                    <circle cx="80" cy="127.5" r="3.2" fill="#7f1d1d"/>
+                    <rect x="69" y="96" width="22" height="22" rx="8" fill="#4b2917"/>
+                    <ellipse cx="47" cy="73" rx="6" ry="10" fill="#542e1a"/>
+                    <ellipse cx="113" cy="73" rx="6" ry="10" fill="#492715"/>
+                    <path d="M50 56 C50 32, 110 32, 110 56 C111 82, 102 106, 80 108 C58 106, 49 82, 50 56 Z" fill="url(#skin-macaulay)"/>
+                    <path d="M47 64 C44 42, 54 26, 80 25 C106 26, 116 42, 113 64 C109 50, 102 41, 80 40 C58 41, 51 50, 47 64 Z" fill="#e2e8f0"/>
+                    <path d="M62 56 Q70 53 76 56 M84 56 Q90 53 98 56" stroke="#cbd5e1" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="68" cy="66" rx="5.5" ry="3.6" fill="#f8fafc"/><circle cx="68.5" cy="66" r="2.4" fill="#1e1b18"/>
+                    <ellipse cx="92" cy="66" rx="5.5" ry="3.6" fill="#f8fafc"/><circle cx="91.5" cy="66" r="2.4" fill="#1e1b18"/>
+                    <path d="M80 62 L77 77 Q80 80 83 77" fill="none" stroke="#3a1e0f" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M80 82 C72 80, 58 84, 53 93 C60 95, 72 91, 80 88 C88 91, 100 95, 107 93 C102 84, 88 80, 80 82 Z" fill="#f1f5f9"/>
+                    <path d="M74 96 Q80 99 86 96" stroke="#3c1e10" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </svg>`;
+            }
+            if (id === 'moremi') {
+                return `
+                <svg viewBox="0 0 160 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    ${commonDefs}
+                    <rect width="160" height="160" fill="url(#bg-moremi)"/>
+                    <circle cx="128" cy="48" r="32" fill="#f97316" opacity="0.22"/>
+                    <path d="M18 160 C24 124, 48 114, 80 114 C112 114, 136 124, 142 160 Z" fill="#991b1b"/>
+                    <path d="M52 118 Q80 144 108 118" fill="none" stroke="#dc2626" stroke-width="6.5" stroke-dasharray="1 5.5" stroke-linecap="round"/>
+                    <path d="M46 126 Q80 156 114 126" fill="none" stroke="#ef4444" stroke-width="6" stroke-dasharray="1 5.5" stroke-linecap="round"/>
+                    <path d="M60 113 Q80 130 100 113" fill="none" stroke="#facc15" stroke-width="3.5" stroke-dasharray="1 4.5" stroke-linecap="round"/>
+                    <rect x="70" y="95" width="20" height="22" rx="8" fill="#4f2a17"/>
+                    <path d="M44 68 C42 26, 62 12, 80 12 C98 12, 118 26, 116 68 Z" fill="#7f1d1d"/>
+                    <path d="M48 56 C52 24, 65 18, 80 18 C95 18, 108 24, 112 56 Z" fill="#b91c1c"/>
+                    <path d="M47 54 Q80 44 113 54 L112 63 Q80 53 48 63 Z" fill="url(#gold-moremi)"/>
+                    <circle cx="80" cy="49" r="5" fill="#dc2626" stroke="#fef08a" stroke-width="1.5"/>
+                    <circle cx="48" cy="82" r="4.5" fill="url(#gold-moremi)"/><circle cx="112" cy="82" r="4.5" fill="url(#gold-moremi)"/>
+                    <path d="M52 58 C52 44, 108 44, 108 58 C108 84, 98 104, 80 106 C62 104, 52 84, 52 58 Z" fill="url(#skin-moremi)"/>
+                    <ellipse cx="68" cy="71" rx="5.5" ry="3.5" fill="#fff"/><circle cx="68.5" cy="71" r="2.4" fill="#1a100a"/>
+                    <ellipse cx="92" cy="71" rx="5.5" ry="3.5" fill="#fff"/><circle cx="91.5" cy="71" r="2.4" fill="#1a100a"/>
+                    <path d="M71 91 Q80 88 89 91 Q80 98 71 91 Z" fill="#7c2d12"/>
+                    <path d="M126 78 L131 54 L136 78 Z" fill="#78350f"/>
+                    <path d="M131 32 C122 44, 123 56, 131 58 C139 56, 140 44, 131 32 Z" fill="#f97316"/>
+                    <path d="M131 40 C126 47, 127 54, 131 56 C135 54, 136 47, 131 40 Z" fill="#fef08a"/>
+                </svg>`;
+            }
+            if (id === 'amina') {
+                return `
+                <svg viewBox="0 0 160 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    ${commonDefs}
+                    <rect width="160" height="160" fill="url(#bg-amina)"/>
+                    <line x1="126" y1="14" x2="108" y2="150" stroke="#78350f" stroke-width="4"/>
+                    <polygon points="127,8 120,30 133,28" fill="#e2e8f0"/>
+                    <path d="M14 160 C20 122, 46 112, 80 112 C114 112, 140 122, 146 160 Z" fill="#991b1b"/>
+                    <path d="M36 160 C40 126, 56 116, 80 116 C104 116, 120 126, 124 160 Z" fill="#1e3a8a"/>
+                    <path d="M48 122 Q80 132 112 122 L106 154 Q80 162 54 154 Z" fill="url(#gold-amina)"/>
+                    <rect x="70" y="94" width="20" height="22" rx="8" fill="#522c18"/>
+                    <path d="M40 66 C38 28, 56 16, 80 16 C104 16, 122 28, 120 66 C115 56, 108 50, 80 48 C52 50, 45 56, 40 66 Z" fill="#f1f5f9"/>
+                    <path d="M42 58 Q80 45 118 58" fill="none" stroke="#eab308" stroke-width="4.5"/>
+                    <polygon points="80,14 73,36 87,36" fill="url(#gold-amina)"/>
+                    <path d="M52 56 C52 44, 108 44, 108 56 C108 82, 98 103, 80 105 C62 103, 52 82, 52 56 Z" fill="url(#skin-amina)"/>
+                    <path d="M59 64 L75 67 M101 64 L85 67" stroke="#1c110b" stroke-width="2.5" stroke-linecap="round"/>
+                    <ellipse cx="68" cy="71" rx="5.2" ry="3.2" fill="#fff"/><circle cx="68.5" cy="71" r="2.3" fill="#1a100a"/>
+                    <ellipse cx="92" cy="71" rx="5.2" ry="3.2" fill="#fff"/><circle cx="91.5" cy="71" r="2.3" fill="#1a100a"/>
+                    <path d="M71 91 Q80 89 89 91 Q80 96 71 91 Z" fill="#6b2714"/>
+                </svg>`;
+            }
+            if (id === 'funmilayo') {
+                return `
+                <svg viewBox="0 0 160 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    ${commonDefs}
+                    <rect width="160" height="160" fill="url(#bg-funmilayo)"/>
+                    <path d="M18 160 C24 126, 46 116, 80 116 C114 116, 136 126, 142 160 Z" fill="#0f766e"/>
+                    <path d="M56 118 Q80 138 104 118" fill="none" stroke="#fef9c3" stroke-width="5" stroke-dasharray="1 6" stroke-linecap="round"/>
+                    <rect x="70" y="96" width="20" height="22" rx="8" fill="#502c18"/>
+                    <path d="M36 62 C28 32, 52 14, 80 16 C108 14, 132 32, 124 62 C118 52, 108 46, 80 45 C52 46, 42 52, 36 62 Z" fill="#d97706"/>
+                    <path d="M38 46 Q80 28 122 46" fill="none" stroke="#fef08a" stroke-width="2.5" opacity="0.7"/>
+                    <circle cx="48" cy="82" r="4" fill="url(#gold-funmilayo)"/><circle cx="112" cy="82" r="4" fill="url(#gold-funmilayo)"/>
+                    <path d="M51 56 C51 44, 109 44, 109 56 C109 84, 99 105, 80 107 C61 105, 51 84, 51 56 Z" fill="url(#skin-funmilayo)"/>
+                    <ellipse cx="68" cy="70" rx="5" ry="3.4" fill="#fff"/><circle cx="68.5" cy="70" r="2.2" fill="#1a100a"/>
+                    <ellipse cx="92" cy="70" rx="5" ry="3.4" fill="#fff"/><circle cx="91.5" cy="70" r="2.2" fill="#1a100a"/>
+                    <rect x="57" y="64" width="20" height="13" rx="6" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.2"/>
+                    <rect x="83" y="64" width="20" height="13" rx="6" fill="rgba(255,255,255,0.12)" stroke="#1e293b" stroke-width="2.2"/>
+                    <line x1="77" y1="69" x2="83" y2="69" stroke="#1e293b" stroke-width="2.2"/>
+                    <path d="M70 90 Q80 97 90 90" stroke="#451a03" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                </svg>`;
+            }
+            return `
+            <svg viewBox="0 0 160 160" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                ${commonDefs}
+                <rect width="160" height="160" fill="url(#bg-jaja)"/>
+                <path d="M18 160 C22 126, 46 116, 80 116 C114 116, 138 126, 142 160 Z" fill="#065f46"/>
+                <rect x="74" y="118" width="12" height="42" fill="url(#gold-jaja)"/>
+                <path d="M52 120 Q80 146 108 120" fill="none" stroke="#dc2626" stroke-width="7" stroke-dasharray="1 6" stroke-linecap="round"/>
+                <rect x="69" y="96" width="22" height="22" rx="8" fill="#472614"/>
+                <rect x="52" y="14" width="56" height="36" rx="4" fill="#1e293b"/>
+                <rect x="52" y="40" width="56" height="8" fill="url(#gold-jaja)"/>
+                <ellipse cx="80" cy="50" rx="44" ry="7" fill="#0f172a"/>
+                <path d="M51 54 C51 46, 109 46, 109 54 C109 84, 99 106, 80 108 C61 106, 51 84, 51 54 Z" fill="url(#skin-jaja)"/>
+                <ellipse cx="68" cy="70" rx="5.2" ry="3.3" fill="#fff"/><circle cx="68.5" cy="70" r="2.3" fill="#140c08"/>
+                <ellipse cx="92" cy="70" rx="5.2" ry="3.3" fill="#fff"/><circle cx="91.5" cy="70" r="2.3" fill="#140c08"/>
+                <path d="M54 84 C56 102, 68 110, 80 110 C92 110, 104 102, 106 84 C101 94, 92 99, 80 99 C68 99, 59 94, 54 84 Z" fill="#1e1b18"/>
+            </svg>`;
+        }
+
+        // =========================================================================
+        // 4. NAIJA LEGENDS RADIO + PROCEDURAL AFROBEATS & CUSTOM MP3 ENGINE
+        // =========================================================================
+        const RADIO_STATIONS = [
+            { id: 'afro_hype', name: 'Lagos Hype (Afrobeats)', bpm: 114, scale: ['C4', 'D4', 'E4', 'G4', 'A4', 'C5'], bass: ['C2', null, 'G1', 'C2', null, 'A1', 'G1', null] },
+            { id: 'highlife', name: 'Highlife Classics (Palmwine)', bpm: 104, scale: ['G4', 'A4', 'B4', 'D5', 'E5', 'G5'], bass: ['G2', null, 'D2', null, 'E2', 'D2', 'C2', null] },
+            { id: 'eko_night', name: 'Eko Night Cruise (Alté)', bpm: 98, scale: ['F4', 'G4', 'A4', 'C5', 'D5', 'F5'], bass: ['F1', null, 'C2', null, 'D2', null, 'A1', 'C2'] }
+        ];
+
+        const AudioEngine = {
+            muted: false,
+            initialized: false,
+            synth: null,
+            drum: null,
+            logDrum: null,
+            shaker: null,
+            melodySynth: null,
+            musicLoop: null,
+            stationIndex: 0,
+            customTracks: [],
+            usingCustom: false,
+            customTrackIndex: 0,
+            step: 0,
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'triangle' },
+                        envelope: { attack: 0.008, decay: 0.14, sustain: 0.05, release: 0.22 }
+                    }).toDestination();
+                    this.synth.volume.value = -10;
+
+                    this.drum = new Tone.MembraneSynth({
+                        pitchDecay: 0.05, octaves: 3,
+                        envelope: { attack: 0.005, decay: 0.16, sustain: 0.01, release: 0.18 }
+                    }).toDestination();
+                    this.drum.volume.value = -8;
+
+                    this.logDrum = new Tone.MembraneSynth({
+                        pitchDecay: 0.07, octaves: 2.5,
+                        envelope: { attack: 0.005, decay: 0.22, sustain: 0.02, release: 0.2 }
+                    }).toDestination();
+                    this.logDrum.volume.value = -13;
+
+                    this.shaker = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.002, decay: 0.045, sustain: 0 }
+                    }).toDestination();
+                    this.shaker.volume.value = -24;
+
+                    this.melodySynth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.005, decay: 0.16, sustain: 0.02, release: 0.2 }
+                    }).toDestination();
+                    this.melodySynth.volume.value = -17;
+
+                    this.initialized = true;
+                    this.startMusic();
+                } catch (e) {}
+            },
+
+            startMusic() {
+                if (!this.initialized) return;
+                const audioEl = document.getElementById('custom-audio');
+
+                if (this.usingCustom && this.customTracks.length > 0) {
+                    try { Tone.Transport.stop(); } catch (e) {}
+                    const tr = this.customTracks[this.customTrackIndex];
+                    if (audioEl.src !== tr.url) audioEl.src = tr.url;
+                    audioEl.volume = this.muted ? 0 : 0.65;
+                    audioEl.play().catch(() => {});
+                    this.updateTrackUI(tr.name);
+                    return;
+                }
+
+                audioEl.pause();
+                const st = RADIO_STATIONS[this.stationIndex];
+                this.updateTrackUI(st.name);
+
+                try {
+                    if (this.musicLoop) this.musicLoop.dispose();
+                    Tone.Transport.bpm.value = st.bpm;
+                    this.step = 0;
+                    const kickSteps = [0, 3, 6, 8, 11, 14];
+                    const melodySteps = [0, 2, 5, 8, 10, 13];
+
+                    this.musicLoop = new Tone.Loop((time) => {
+                        if (this.muted) return;
+                        const s = this.step % 16;
+                        if (s % 2 === 1) this.shaker.triggerAttackRelease('32n', time);
+                        if (kickSteps.includes(s)) {
+                            const note = st.bass[Math.floor(s / 2) % st.bass.length] || 'C2';
+                            this.logDrum.triggerAttackRelease(note, '16n', time);
+                        }
+                        if (melodySteps.includes(s) && (this.step % 32 < 24)) {
+                            const note = st.scale[(s + Math.floor(this.step / 16)) % st.scale.length];
+                            this.melodySynth.triggerAttackRelease(note, '16n', time);
+                        }
+                        this.step++;
+                    }, '16n').start(0);
+
+                    if (Tone.Transport.state !== 'started') Tone.Transport.start();
+                } catch (e) {}
+            },
+
+            nextTrack() {
+                this.init();
+                if (this.customTracks.length > 0) {
+                    if (!this.usingCustom) {
+                        this.usingCustom = true;
+                        this.customTrackIndex = 0;
+                    } else if (this.customTrackIndex < this.customTracks.length - 1) {
+                        this.customTrackIndex++;
+                    } else {
+                        this.usingCustom = false;
+                        this.stationIndex = (this.stationIndex + 1) % RADIO_STATIONS.length;
+                    }
+                } else {
+                    this.stationIndex = (this.stationIndex + 1) % RADIO_STATIONS.length;
+                }
+                this.startMusic();
+                showToast(`📻 Now Playing: ${this.getCurrentTrackName()}`, 'bg-slate-800/95');
+            },
+
+            prevTrack() {
+                this.init();
+                this.usingCustom = false;
+                this.stationIndex = (this.stationIndex - 1 + RADIO_STATIONS.length) % RADIO_STATIONS.length;
+                this.startMusic();
+                showToast(`📻 Now Playing: ${this.getCurrentTrackName()}`, 'bg-slate-800/95');
+            },
+
+            addCustomFiles(fileList) {
+                if (!fileList || fileList.length === 0) return;
+                Array.from(fileList).forEach(file => {
+                    const url = URL.createObjectURL(file);
+                    const cleanName = file.name.replace(/\.[^/.]+$/, '');
+                    this.customTracks.push({ name: cleanName, url });
+                });
+                this.usingCustom = true;
+                this.customTrackIndex = this.customTracks.length - fileList.length;
+                this.init().then(() => this.startMusic());
+                showToast(`🎵 Loaded ${fileList.length} Nigerian Track(s)!`, 'bg-emerald-600/95');
+            },
+
+            getCurrentTrackName() {
+                if (this.usingCustom && this.customTracks[this.customTrackIndex]) {
+                    return this.customTracks[this.customTrackIndex].name;
+                }
+                return RADIO_STATIONS[this.stationIndex].name;
+            },
+
+            updateTrackUI(name) {
+                const m = document.getElementById('menu-track-name');
+                const h = document.getElementById('hud-track-name');
+                if (m) m.textContent = name;
+                if (h) h.textContent = name;
+            },
+
+            toggleMute() {
+                this.muted = !this.muted;
+                const icon = this.muted ? '🔇' : '🔊';
+                document.getElementById('mute-icon').textContent = icon;
+                document.getElementById('menu-mute-icon').textContent = icon;
+                const audioEl = document.getElementById('custom-audio');
+                if (audioEl) audioEl.volume = this.muted ? 0 : 0.65;
+            },
+
+            playCoin() {
+                if (this.muted || !this.initialized) return;
+                try {
+                    const notes = ['C5', 'D5', 'E5', 'G5', 'A5'];
+                    this.synth.triggerAttackRelease(notes[Math.floor(Math.random() * notes.length)], '16n');
+                } catch (e) {}
+            },
+            playJump() { if (!this.muted && this.initialized) try { this.drum.triggerAttackRelease('G2', '8n'); } catch (e) {} },
+            playLane() { if (!this.muted && this.initialized) try { this.drum.triggerAttackRelease('D3', '32n'); } catch (e) {} },
+            playSlide() { if (!this.muted && this.initialized) try { this.shaker.triggerAttackRelease('16n'); } catch (e) {} },
+            playPowerup() {
+                if (this.muted || !this.initialized) return;
+                try {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease('E5', '16n', now);
+                    this.synth.triggerAttackRelease('G5', '16n', now + 0.06);
+                    this.synth.triggerAttackRelease('C6', '8n', now + 0.12);
+                } catch (e) {}
+            },
+            playSmash() {
+                if (this.muted || !this.initialized) return;
+                try { this.drum.triggerAttackRelease('C2', '8n'); this.synth.triggerAttackRelease(['C4', 'G4'], '16n'); } catch (e) {}
+            },
+            playCrash() { if (!this.muted && this.initialized) try { this.drum.triggerAttackRelease('A1', '4n'); } catch (e) {} }
+        };
+
+        // =========================================================================
+        // 5. DYNAMIC NIGERIAN BIOMES & PERSPECTIVE ENGINE
+        // =========================================================================
+        const BIOMES = [
+            { name: 'Lagos Golden Hour', sky: ['#13213c', '#2d3f64', '#b85c38', '#ea8c38', '#fcd34d'], ground: ['#5d4a2e', '#3b5222', '#263818'], sun: '#fffbeb' },
+            { name: 'Abeokuta • Olumo Rock', sky: ['#1e1b4b', '#4c1d95', '#be185d', '#f97316', '#fde047'], ground: ['#574430', '#3f4f26', '#263616'], sun: '#fef08a' },
+            { name: 'Zazzau Harmattan', sky: ['#451a03', '#78350f', '#b45309', '#d97706', '#fde68a'], ground: ['#8c5a32', '#714423', '#523018'], sun: '#fff7ed' },
+            { name: 'Lagos Neon Night', sky: ['#020617', '#0f172a', '#1e1b4b', '#312e81', '#4338ca'], ground: ['#1e293b', '#0f291e', '#091a13'], sun: '#e2e8f0' }
+        ];
+
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        let W = 1280, H = 720, DPR = 1;
+
+        const LANE_X = [-1.05, 0, 1.05];
+        const ROAD_HALF_W = 1.72;
+        const PLAYER_Z = 3.4;
+        const MAX_Z = 95;
+        const BASE_SPEED = 24;
+        const MAX_SPEED = 56;
+        const GRAVITY = -38;
+        const BASE_JUMP_VEL = 14.0;
+
+        const SIGN_DESTINATIONS = ['THIRD MAINLAND', 'OSHODI • IKEJA', 'VICTORIA ISLAND', 'ABEOKUTA WAY', 'ZARIA EXPRESS', 'ILE-IFE ROAD'];
+        const SHOP_NAMES = ['MAMA PUT', 'LAGOS TAILOR', 'PHARMACY', 'ANKARA HUB', 'SUPERMARKET', 'SUYA SPOT'];
+
+        const state = {
+            mode: 'menu',
+            previewLegendIndex: 0,
+            lane: 1,
+            playerX: 0,
+            playerY: 0,
+            groundY: 0,
+            wasOnRoof: false,
+            velY: 0,
+            isJumping: false,
+            isSliding: false,
+            slideTimer: 0,
+            speed: BASE_SPEED,
+            distance: 0,
+            score: 0,
+            runCoins: 0,
+            runTime: 0,
+            roadScroll: 0,
+            headstartWindow: 0,
+            magnetTimer: 0,
+            doubleTimer: 0,
+            sneakersTimer: 0,
+            jetpackTimer: 0,
+            rideTimer: 0,
+            ultMeter: 0,
+            ultTimer: 0,
+            hasShield: false,
+            cameraShake: 0,
+            biomeIndex: 0,
+            obstacles: [],
+            collectibles: [],
+            scenery: [],
+            particles: [],
+            clouds: [],
+            spawnTimer: 0,
+            sceneryTimer: 0,
+            signIndex: 0
+        };
+
+        function project(wx, wy, wz) {
+            const camX = state.playerX * 0.34;
+            const camY = 1.85 + state.playerY * 0.42;
+            const horizonY = H * 0.40;
+            const fov = Math.min(W, H) * 0.92;
+            const scale = fov / Math.max(0.25, wz);
+            return {
+                sx: W * 0.5 + (wx - camX) * scale,
+                sy: horizonY + (camY - wy) * scale,
+                scale
+            };
+        }
+
+        function resizeCanvas() {
+            DPR = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = Math.floor(W * DPR);
+            canvas.height = Math.floor(H * DPR);
+            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        }
+
+        function initClouds() {
+            state.clouds = [];
+            for (let i = 0; i < 7; i++) {
+                state.clouds.push({ x: Math.random() * 1.4 - 0.2, y: 0.07 + Math.random() * 0.18, w: 0.14 + Math.random() * 0.14, speed: 0.004 + Math.random() * 0.006 });
+            }
+        }
+
+        // =========================================================================
+        // 6. WORLD, BIOME SKYLINE & EXPRESSWAY RENDERER
+        // =========================================================================
+        function drawSkyAndNigerianSkyline(t) {
+            const horizonY = H * 0.40;
+            const biome = BIOMES[state.biomeIndex % BIOMES.length];
+
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+            skyGrad.addColorStop(0, biome.sky[0]);
+            skyGrad.addColorStop(0.32, biome.sky[1]);
+            skyGrad.addColorStop(0.62, biome.sky[2]);
+            skyGrad.addColorStop(0.86, biome.sky[3]);
+            skyGrad.addColorStop(1, biome.sky[4]);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, horizonY + 4);
+
+            const sunX = W * 0.50 - state.playerX * 14;
+            const sunY = horizonY * 0.72;
+            const halo = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(W, H) * 0.26);
+            halo.addColorStop(0, 'rgba(255, 250, 220, 0.90)');
+            halo.addColorStop(0.22, 'rgba(253, 224, 71, 0.35)');
+            halo.addColorStop(1, 'rgba(249, 115, 22, 0)');
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, W, horizonY + 20);
+
+            ctx.fillStyle = biome.sun;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, Math.min(W, H) * 0.042, 0, Math.PI * 2);
+            ctx.fill();
+
+            state.clouds.forEach(c => {
+                const cx = ((c.x + t * c.speed) % 1.4 - 0.2) * W;
+                const cy = c.y * H;
+                const cw = c.w * W;
+                ctx.fillStyle = state.biomeIndex === 3 ? 'rgba(148, 163, 184, 0.14)' : 'rgba(255, 225, 190, 0.24)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, cw * 0.5, cw * 0.11, 0, 0, Math.PI * 2);
+                ctx.ellipse(cx - cw * 0.22, cy + 4, cw * 0.3, cw * 0.08, 0, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const shiftX = -state.playerX * 18;
+            ctx.fillStyle = state.biomeIndex === 3 ? '#1e1b4b' : '#472d32';
+            ctx.beginPath();
+            ctx.moveTo(W * 0.02 + shiftX, horizonY);
+            ctx.quadraticCurveTo(W * 0.06 + shiftX, horizonY - H * 0.13, W * 0.14 + shiftX, horizonY - H * 0.135);
+            ctx.quadraticCurveTo(W * 0.22 + shiftX, horizonY - H * 0.125, W * 0.26 + shiftX, horizonY);
+            ctx.closePath();
+            ctx.fill();
+
+            const ntX = W * 0.31 + shiftX;
+            ctx.fillStyle = '#362634';
+            ctx.beginPath();
+            ctx.moveTo(ntX - 42, horizonY);
+            ctx.lineTo(ntX - 36, horizonY - 22);
+            ctx.lineTo(ntX - 44, horizonY - 28);
+            ctx.quadraticCurveTo(ntX, horizonY - 40, ntX + 44, horizonY - 28);
+            ctx.lineTo(ntX + 36, horizonY - 22);
+            ctx.lineTo(ntX + 42, horizonY);
+            ctx.closePath();
+            ctx.fill();
+
+            const towers = [
+                { x: 0.62, w: 22, h: 48 }, { x: 0.65, w: 28, h: 78 }, { x: 0.69, w: 18, h: 42 },
+                { x: 0.72, w: 32, h: 92 }, { x: 0.76, w: 24, h: 64 }, { x: 0.80, w: 30, h: 56 },
+                { x: 0.85, w: 26, h: 72 }, { x: 0.90, w: 36, h: 44 }
+            ];
+            towers.forEach((tw, idx) => {
+                const bx = W * tw.x + shiftX;
+                const bh = tw.h * (H / 720);
+                const bw = tw.w * (W / 1280);
+                ctx.fillStyle = idx % 2 === 0 ? '#2b2235' : '#352840';
+                ctx.fillRect(bx, horizonY - bh, bw, bh);
+                ctx.fillStyle = state.biomeIndex === 3 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(253, 224, 71, 0.38)';
+                for (let wy = horizonY - bh + 6; wy < horizonY - 8; wy += 9) {
+                    ctx.fillRect(bx + 3, wy, bw - 6, 2.5);
+                }
+            });
+
+            ctx.fillStyle = '#231c2e';
+            ctx.fillRect(0, horizonY - 5, W, 6);
+            ctx.fillStyle = '#fef08a';
+            for (let lx = (shiftX % 38); lx < W; lx += 38) ctx.fillRect(lx, horizonY - 8, 2.5, 2.5);
+
+            const groundGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+            groundGrad.addColorStop(0, biome.ground[0]);
+            groundGrad.addColorStop(0.25, biome.ground[1]);
+            groundGrad.addColorStop(1, biome.ground[2]);
+            ctx.fillStyle = groundGrad;
+            ctx.fillRect(0, horizonY, W, H - horizonY);
+        }
+
+        function drawExpresswayRoad() {
+            const pNearL = project(-ROAD_HALF_W, 0, 1.0);
+            const pNearR = project(ROAD_HALF_W, 0, 1.0);
+            const pFarL = project(-ROAD_HALF_W, 0, MAX_Z);
+            const pFarR = project(ROAD_HALF_W, 0, MAX_Z);
+
+            const sNearL = project(-ROAD_HALF_W - 0.65, 0, 1.0);
+            const sNearR = project(ROAD_HALF_W + 0.65, 0, 1.0);
+            const sFarL = project(-ROAD_HALF_W - 0.65, 0, MAX_Z);
+            const sFarR = project(ROAD_HALF_W + 0.65, 0, MAX_Z);
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(sFarL.sx, sFarL.sy); ctx.lineTo(sFarR.sx, sFarR.sy);
+            ctx.lineTo(sNearR.sx, sNearR.sy); ctx.lineTo(sNearL.sx, sNearL.sy);
+            ctx.closePath(); ctx.fill();
+
+            const roadGrad = ctx.createLinearGradient(0, pFarL.sy, 0, H);
+            roadGrad.addColorStop(0, '#474348');
+            roadGrad.addColorStop(0.35, '#2e3138');
+            roadGrad.addColorStop(1, '#1c2026');
+            ctx.fillStyle = roadGrad;
+            ctx.beginPath();
+            ctx.moveTo(pFarL.sx, pFarL.sy); ctx.lineTo(pFarR.sx, pFarR.sy);
+            ctx.lineTo(pNearR.sx, pNearR.sy); ctx.lineTo(pNearL.sx, pNearL.sy);
+            ctx.closePath(); ctx.fill();
+
+            const segLen = 4.0;
+            const offsetZ = state.roadScroll % (segLen * 2);
+            for (let z = MAX_Z; z >= 1.2; z -= segLen) {
+                const z1 = z - offsetZ;
+                const z2 = z1 - segLen;
+                if (z1 < 1.0 || z2 > MAX_Z) continue;
+                const cz1 = Math.min(MAX_Z, Math.max(1.0, z1));
+                const cz2 = Math.min(MAX_Z, Math.max(1.0, z2));
+                const isAlt = Math.floor(z / segLen) % 2 === 0;
+
+                [-1, 1].forEach(side => {
+                    const q1 = project(side * ROAD_HALF_W, 0.06, cz1);
+                    const q2 = project(side * (ROAD_HALF_W + 0.16), 0.06, cz1);
+                    const q3 = project(side * (ROAD_HALF_W + 0.16), 0.06, cz2);
+                    const q4 = project(side * ROAD_HALF_W, 0.06, cz2);
+                    ctx.fillStyle = isAlt ? '#facc15' : '#18181b';
+                    ctx.beginPath();
+                    ctx.moveTo(q1.sx, q1.sy); ctx.lineTo(q2.sx, q2.sy);
+                    ctx.lineTo(q3.sx, q3.sy); ctx.lineTo(q4.sx, q4.sy);
+                    ctx.closePath(); ctx.fill();
+                });
+
+                if (isAlt) {
+                    const d1 = Math.min(MAX_Z, Math.max(1.0, z1 - 0.5));
+                    const d2 = Math.min(MAX_Z, Math.max(1.0, z2 + 0.7));
+                    if (d1 > d2) {
+                        [-0.525, 0.525].forEach(divX => {
+                            const l1 = project(divX - 0.035, 0.01, d1);
+                            const l2 = project(divX + 0.035, 0.01, d1);
+                            const l3 = project(divX + 0.035, 0.01, d2);
+                            const l4 = project(divX - 0.035, 0.01, d2);
+                            ctx.fillStyle = 'rgba(241, 245, 249, 0.82)';
+                            ctx.beginPath();
+                            ctx.moveTo(l1.sx, l1.sy); ctx.lineTo(l2.sx, l2.sy);
+                            ctx.lineTo(l3.sx, l3.sy); ctx.lineTo(l4.sx, l4.sy);
+                            ctx.closePath(); ctx.fill();
+                        });
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // 7. ROADSIDE SCENERY & OBSTACLES
+        // =========================================================================
+        function spawnSceneryPair(zPos) {
+            [-1, 1].forEach(side => {
+                const r = Math.random();
+                let kind = 'building';
+                if (r < 0.34) kind = 'palm';
+                else if (r < 0.54) kind = 'market';
+                else if (r < 0.70) kind = 'lamp';
+
+                const palettes = [
+                    { wall: '#e8d5b7', trim: '#b45309', roof: '#475569' },
+                    { wall: '#d6a276', trim: '#7c2d12', roof: '#334155' },
+                    { wall: '#cbd5e1', trim: '#008751', roof: '#1e293b' },
+                    { wall: '#fde68a', trim: '#92400e', roof: '#3f3f46' }
+                ];
+                state.scenery.push({
+                    side, kind,
+                    z: zPos + (side === 1 ? 3.5 : 0),
+                    x: side * (kind === 'lamp' ? 2.1 : 3.2 + Math.random() * 1.1),
+                    h: 2.8 + Math.random() * 2.4,
+                    w: 1.8 + Math.random() * 0.9,
+                    palette: palettes[Math.floor(Math.random() * palettes.length)],
+                    shopName: SHOP_NAMES[Math.floor(Math.random() * SHOP_NAMES.length)],
+                    canopyColor: ['#008751', '#dc2626', '#2563eb', '#f59e0b'][Math.floor(Math.random() * 4)]
+                });
+            });
+        }
+
+        function drawSceneryItem(item, t) {
+            const p = project(item.x, 0, item.z);
+            const s = p.scale;
+            if (s < 4) return;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, (MAX_Z - item.z) / 28));
+
+            if (item.kind === 'lamp') {
+                const poleH = 3.2 * s;
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = Math.max(1.5, 0.08 * s);
+                ctx.beginPath();
+                ctx.moveTo(p.sx, p.sy); ctx.lineTo(p.sx, p.sy - poleH);
+                ctx.lineTo(p.sx - item.side * 0.65 * s, p.sy - poleH - 0.1 * s);
+                ctx.stroke();
+                const lx = p.sx - item.side * 0.65 * s, ly = p.sy - poleH - 0.08 * s;
+                const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 0.7 * s);
+                glow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+                glow.addColorStop(0.35, 'rgba(251, 191, 36, 0.30)');
+                glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = glow;
+                ctx.beginPath(); ctx.arc(lx, ly, 0.7 * s, 0, Math.PI * 2); ctx.fill();
+            } else if (item.kind === 'palm') {
+                const trunkH = 3.3 * s, curve = -item.side * 0.35 * s;
+                ctx.strokeStyle = '#5c3a21'; ctx.lineWidth = Math.max(2, 0.16 * s); ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(p.sx, p.sy);
+                ctx.quadraticCurveTo(p.sx + curve * 0.4, p.sy - trunkH * 0.55, p.sx + curve, p.sy - trunkH);
+                ctx.stroke();
+                const topX = p.sx + curve, topY = p.sy - trunkH, sway = Math.sin(t * 2.2 + item.z * 0.3) * 0.06;
+                [-2.5, -1.9, -1.2, -0.5, 0.2, 0.8, 2.7].forEach((ang, i) => {
+                    const len = (1.15 + (i % 2) * 0.25) * s, a = ang + sway;
+                    ctx.strokeStyle = i % 2 === 0 ? '#166534' : '#15803d';
+                    ctx.lineWidth = Math.max(1.5, 0.13 * s);
+                    ctx.beginPath(); ctx.moveTo(topX, topY);
+                    ctx.quadraticCurveTo(topX + Math.cos(a) * len * 0.55, topY - 0.22 * s, topX + Math.cos(a) * len, topY + Math.sin(a) * len * 0.65 + 0.35 * s);
+                    ctx.stroke();
+                });
+            } else if (item.kind === 'market') {
+                const w = 1.65 * s, h = 1.45 * s, bx = p.sx - w * 0.5;
+                ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(1.5, 0.07 * s);
+                ctx.beginPath(); ctx.moveTo(bx + w * 0.12, p.sy); ctx.lineTo(bx + w * 0.12, p.sy - h);
+                ctx.moveTo(bx + w * 0.88, p.sy); ctx.lineTo(bx + w * 0.88, p.sy - h); ctx.stroke();
+                ctx.fillStyle = '#92400e'; ctx.fillRect(bx + w * 0.08, p.sy - h * 0.42, w * 0.84, h * 0.42);
+                ctx.fillStyle = item.canopyColor;
+                ctx.beginPath(); ctx.moveTo(bx - w * 0.1, p.sy - h * 0.92); ctx.lineTo(bx + w * 1.1, p.sy - h * 1.08);
+                ctx.lineTo(bx + w * 1.05, p.sy - h * 0.86); ctx.lineTo(bx - w * 0.05, p.sy - h * 0.72); ctx.closePath(); ctx.fill();
+            } else {
+                const bw = item.w * s, bh = item.h * s;
+                const bx = item.side < 0 ? p.sx - bw * 0.85 : p.sx - bw * 0.15, by = p.sy - bh;
+                ctx.fillStyle = item.palette.wall; ctx.fillRect(bx, by, bw, bh);
+                ctx.fillStyle = item.palette.roof;
+                ctx.beginPath(); ctx.moveTo(bx - bw * 0.06, by); ctx.lineTo(bx + bw * 0.5, by - bh * 0.14); ctx.lineTo(bx + bw * 1.06, by); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(bx + bw * 0.7, by - bh * 0.18, bw * 0.16, bh * 0.12);
+                const floors = Math.max(2, Math.floor(item.h));
+                for (let f = 1; f < floors; f++) {
+                    const fy = p.sy - (bh / floors) * f;
+                    ctx.fillStyle = item.palette.trim; ctx.fillRect(bx, fy - 0.06 * s, bw, 0.08 * s);
+                    ctx.fillStyle = '#1e293b';
+                    const winY = fy - (bh / floors) * 0.65, winH = (bh / floors) * 0.42;
+                    ctx.fillRect(bx + bw * 0.15, winY, bw * 0.25, winH);
+                    ctx.fillRect(bx + bw * 0.55, winY, bw * 0.25, winH);
+                    ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+                    ctx.fillRect(bx + bw * 0.18, winY + 2, bw * 0.19, winH - 4);
+                }
+                const signH = Math.min(bh * 0.14, 0.34 * s);
+                ctx.fillStyle = '#006b3f'; ctx.fillRect(bx + bw * 0.08, p.sy - bh * 0.28, bw * 0.84, signH);
+                if (s > 26) {
+                    ctx.fillStyle = '#fef08a'; ctx.font = `700 ${Math.max(7, Math.floor(0.14 * s))}px Outfit, sans-serif`;
+                    ctx.textAlign = 'center'; ctx.fillText(item.shopName, bx + bw * 0.5, p.sy - bh * 0.28 + signH * 0.72);
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawDanfoBus(obs) {
+            const p = project(LANE_X[obs.lane], 0, obs.z);
+            const s = p.scale;
+            const w = 0.88 * s, h = 1.18 * s;
+            const x = p.sx - w * 0.5, y = p.sy - h;
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 0.03 * s, w * 0.56, 0.11 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x + w * 0.06, p.sy - h * 0.14, w * 0.18, h * 0.16);
+            ctx.fillRect(x + w * 0.76, p.sy - h * 0.14, w * 0.18, h * 0.16);
+
+            const bodyGrad = ctx.createLinearGradient(x, y, x + w, y);
+            bodyGrad.addColorStop(0, '#eab308'); bodyGrad.addColorStop(0.5, '#facc15'); bodyGrad.addColorStop(1, '#ca8a04');
+            ctx.fillStyle = bodyGrad;
+            ctx.beginPath(); ctx.roundRect(x, y, w, h * 0.90, [0.12 * s, 0.12 * s, 0.04 * s, 0.04 * s]); ctx.fill();
+
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(x, y + h * 0.52, w, h * 0.065);
+            ctx.fillRect(x, y + h * 0.62, w, h * 0.055);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.roundRect(x + w * 0.09, y + h * 0.12, w * 0.82, h * 0.34, 0.05 * s); ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(x + w * 0.08, y + h * 0.70, w * 0.18, h * 0.10);
+            ctx.fillRect(x + w * 0.74, y + h * 0.70, w * 0.18, h * 0.10);
+            ctx.fillStyle = '#1f2937';
+            ctx.fillRect(x - w * 0.02, y + h * 0.83, w * 1.04, h * 0.09);
+
+            if (obs.hasRamp) {
+                const pFront = project(LANE_X[obs.lane], 0, Math.max(0.8, obs.z - 2.6));
+                const rw = 0.84 * pFront.scale;
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.moveTo(x + w * 0.06, y + h * 0.04);
+                ctx.lineTo(x + w * 0.94, y + h * 0.04);
+                ctx.lineTo(pFront.sx + rw * 0.5, pFront.sy);
+                ctx.lineTo(pFront.sx - rw * 0.5, pFront.sy);
+                ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = Math.max(1.5, 0.03 * s);
+                ctx.stroke();
+                if (s > 28) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `800 ${Math.max(9, Math.floor(0.11 * s))}px Outfit, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▲ ROOF RAMP ▲', p.sx, y + h * 0.65);
+                }
+            } else if (s > 36) {
+                ctx.fillStyle = '#facc15';
+                ctx.font = `700 ${Math.max(8, Math.floor(0.095 * s))}px Outfit, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('OSHODI • CMS', p.sx, y + h * 0.42);
+            }
+        }
+
+        function drawKekeNapep(obs) {
+            const p = project(LANE_X[obs.lane], 0, obs.z);
+            const s = p.scale, w = 0.68 * s, h = 0.88 * s;
+            const x = p.sx - w * 0.5, y = p.sy - h;
+
+            ctx.fillStyle = 'rgba(0,0,0,0.38)';
+            ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 0.02 * s, w * 0.54, 0.09 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(p.sx - w * 0.09, p.sy - h * 0.18, w * 0.18, h * 0.2);
+            ctx.fillRect(x + w * 0.04, p.sy - h * 0.14, w * 0.16, h * 0.15);
+            ctx.fillRect(x + w * 0.80, p.sy - h * 0.14, w * 0.16, h * 0.15);
+
+            ctx.fillStyle = '#008751';
+            ctx.beginPath(); ctx.roundRect(x + w * 0.06, y, w * 0.88, h * 0.48, [0.22 * s, 0.22 * s, 0, 0]); ctx.fill();
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath(); ctx.roundRect(x + w * 0.14, y + h * 0.14, w * 0.72, h * 0.30, 0.06 * s); ctx.fill();
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.roundRect(x, y + h * 0.44, w, h * 0.42, [0.06 * s, 0.06 * s, 0.08 * s, 0.08 * s]); ctx.fill();
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath(); ctx.arc(p.sx, y + h * 0.62, 0.085 * s, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawLowBarrier(obs, t) {
+            const p = project(LANE_X[obs.lane], 0, obs.z);
+            const s = p.scale, w = 0.96 * s, h = 0.48 * s;
+            const x = p.sx - w * 0.5, y = p.sy - h;
+
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(x + w * 0.08, y + h * 0.35, w * 0.08, h * 0.65);
+            ctx.fillRect(x + w * 0.84, y + h * 0.35, w * 0.08, h * 0.65);
+
+            ctx.save();
+            ctx.beginPath(); ctx.roundRect(x, y, w, h * 0.56, 0.04 * s); ctx.clip();
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(x, y, w, h * 0.56);
+            ctx.fillStyle = '#dc2626';
+            const stripeW = w * 0.16;
+            for (let sx = x - stripeW; sx < x + w + stripeW; sx += stripeW * 2) {
+                ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + stripeW, y);
+                ctx.lineTo(sx + stripeW - h * 0.25, y + h * 0.56); ctx.lineTo(sx - h * 0.25, y + h * 0.56); ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.fillStyle = Math.sin(t * 10 + obs.z) > 0 ? '#facc15' : '#92400e';
+            ctx.beginPath();
+            ctx.arc(x + w * 0.12, y - 0.05 * s, 0.055 * s, 0, Math.PI * 2);
+            ctx.arc(x + w * 0.88, y - 0.05 * s, 0.055 * s, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawOverheadGantry(obs) {
+            const p = project(LANE_X[obs.lane], 0, obs.z);
+            const s = p.scale, w = 1.04 * s, totalH = 1.56 * s;
+            const x = p.sx - w * 0.5, topY = p.sy - totalH;
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(x, topY, 0.08 * s, totalH);
+            ctx.fillRect(x + w - 0.08 * s, topY, 0.08 * s, totalH);
+
+            const boardH = 0.62 * s, boardY = topY + 0.06 * s;
+            ctx.fillStyle = '#006b3f';
+            ctx.beginPath(); ctx.roundRect(x - 0.04 * s, boardY, w + 0.08 * s, boardH, 0.04 * s); ctx.fill();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.2, 0.025 * s);
+            ctx.strokeRect(x, boardY + 0.04 * s, w, boardH - 0.08 * s);
+
+            if (s > 28) {
+                ctx.fillStyle = '#ffffff'; ctx.font = `700 ${Math.max(8, Math.floor(0.115 * s))}px Outfit, sans-serif`;
+                ctx.textAlign = 'center'; ctx.fillText(obs.signText, p.sx, boardY + boardH * 0.48);
+                ctx.fillStyle = '#facc15'; ctx.font = `700 ${Math.max(7, Math.floor(0.085 * s))}px Outfit, sans-serif`;
+                ctx.fillText('▼ SLIDE UNDER ▼', p.sx, boardY + boardH * 0.80);
+            }
+        }
+
+        // =========================================================================
+        // 8. COLLECTIBLES
+        // =========================================================================
+        function drawCollectible(col, t) {
+            const bob = Math.sin(t * 5 + col.z) * 0.06;
+            const p = project(col.x, col.y + bob, col.z);
+            const s = p.scale;
+            if (s < 4) return;
+
+            if (col.kind === 'coin') {
+                const spin = Math.abs(Math.cos(t * 4.5 + col.z * 0.4));
+                const rw = Math.max(0.06, 0.16 * spin) * s, rh = 0.22 * s;
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+                ctx.beginPath(); ctx.arc(p.sx, p.sy, 0.25 * s, 0, Math.PI * 2); ctx.fill();
+                const grad = ctx.createRadialGradient(p.sx - rw * 0.2, p.sy - rh * 0.2, 1, p.sx, p.sy, rh);
+                grad.addColorStop(0, '#fef9c3'); grad.addColorStop(0.55, '#facc15'); grad.addColorStop(1, '#b45309');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.ellipse(p.sx, p.sy, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#78350f'; ctx.lineWidth = Math.max(1, 0.025 * s);
+                ctx.beginPath(); ctx.moveTo(p.sx, p.sy - rh * 0.62); ctx.lineTo(p.sx, p.sy + rh * 0.62); ctx.stroke();
+            } else {
+                const meta = {
+                    magnet:   { color: '#38bdf8', icon: '🥁' },
+                    shield:   { color: '#facc15', icon: '🛡️' },
+                    double:   { color: '#22c55e', icon: '2x' },
+                    sneakers: { color: '#f97316', icon: '👟' },
+                    jetpack:  { color: '#a855f7', icon: '🪁' }
+                }[col.kind];
+                const r = 0.28 * s;
+                ctx.fillStyle = meta.color; ctx.globalAlpha = 0.3;
+                ctx.beginPath(); ctx.arc(p.sx, p.sy, r * 1.48, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#0f172a'; ctx.strokeStyle = meta.color; ctx.lineWidth = Math.max(2, 0.045 * s);
+                ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                if (s > 18) {
+                    ctx.fillStyle = '#ffffff'; ctx.font = `700 ${Math.floor(r * 1.05)}px Outfit, sans-serif`;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(meta.icon, p.sx, p.sy + 1);
+                    ctx.textBaseline = 'alphabetic';
+                }
+            }
+        }
+
+        // =========================================================================
+        // 9. ANIMATED 2D RUNNER SPRITE + STREET RIDE + SKY-GLIDER + ULTIMATE FX
+        // =========================================================================
+        function getActiveLegend() {
+            return LEGENDS.find(l => l.id === profile.selectedLegendId) || LEGENDS[0];
+        }
+
+        function drawPlayerRunner(t) {
+            const legend = getActiveLegend();
+            const c = legend.runnerColors;
+
+            const groundP = project(state.playerX, state.groundY, PLAYER_Z);
+            const p = project(state.playerX, state.playerY, PLAYER_Z);
+            const s = p.scale;
+
+            const hAbove = Math.max(0, state.playerY - state.groundY);
+            const shadowScale = Math.max(0.28, 1 - hAbove * 0.24);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+            ctx.beginPath();
+            ctx.ellipse(groundP.sx, groundP.sy + 0.02 * s, 0.30 * s * shadowScale, 0.09 * s * shadowScale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.save();
+            ctx.translate(p.sx, p.sy);
+
+            const lean = Math.max(-0.24, Math.min(0.24, (LANE_X[state.lane] - state.playerX) * 0.36));
+            ctx.rotate(lean);
+
+            if (state.jetpackTimer > 0) {
+                const flap = Math.sin(t * 14) * 0.08 * s;
+                ctx.fillStyle = '#a855f7';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = Math.max(2, 0.03 * s);
+                ctx.beginPath();
+                ctx.moveTo(0, -0.78 * s);
+                ctx.lineTo(-0.75 * s, -0.98 * s + flap);
+                ctx.lineTo(-0.52 * s, -0.52 * s);
+                ctx.lineTo(0, -0.60 * s);
+                ctx.lineTo(0.52 * s, -0.52 * s);
+                ctx.lineTo(0.75 * s, -0.98 * s + flap);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            }
+
+            if (state.rideTimer > 0) {
+                const hover = Math.sin(t * 16) * 0.03 * s;
+                ctx.translate(0, -0.10 * s + hover);
+                ctx.fillStyle = '#008751';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = Math.max(2, 0.035 * s);
+                ctx.beginPath();
+                ctx.ellipse(0, 0.02 * s, 0.38 * s, 0.11 * s, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath();
+                ctx.ellipse(0, 0.09 * s, 0.14 * s, 0.06 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const slideFactor = state.isSliding ? 0.56 : 1.0;
+            const stride = state.runTime * (state.speed * 0.46);
+            const bounce = (!state.isJumping && !state.isSliding && state.jetpackTimer <= 0 && state.rideTimer <= 0)
+                ? Math.abs(Math.sin(stride)) * 0.06 * s : 0;
+            ctx.translate(0, -bounce);
+            ctx.scale(1, slideFactor);
+
+            const legSwing = (state.isJumping || state.jetpackTimer > 0 || state.rideTimer > 0) ? 0.35 : Math.sin(stride) * 0.55;
+            const armSwing = (state.isJumping || state.jetpackTimer > 0) ? -0.55 : -Math.sin(stride) * 0.5;
+
+            function drawLeg(side, phase) {
+                const hipX = side * 0.11 * s, hipY = -0.44 * s;
+                const footY = Math.min(0, -0.02 * s - Math.max(0, phase) * 0.16 * s);
+                const footX = hipX + side * 0.02 * s;
+                ctx.strokeStyle = c.pants; ctx.lineWidth = 0.115 * s; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(footX, footY - 0.04 * s); ctx.stroke();
+                ctx.fillStyle = state.sneakersTimer > 0 ? '#f97316' : c.shoes;
+                ctx.beginPath(); ctx.ellipse(footX, footY, (state.sneakersTimer > 0 ? 0.105 : 0.075) * s, 0.05 * s, 0, 0, Math.PI * 2); ctx.fill();
+            }
+            if (legSwing >= 0) { drawLeg(-1, -legSwing); drawLeg(1, legSwing); }
+            else { drawLeg(1, legSwing); drawLeg(-1, -legSwing); }
+
+            const torsoGrad = ctx.createLinearGradient(-0.22 * s, -0.88 * s, 0.22 * s, -0.40 * s);
+            torsoGrad.addColorStop(0, c.coat); torsoGrad.addColorStop(1, c.coatShade);
+            ctx.fillStyle = torsoGrad;
+            ctx.beginPath(); ctx.roundRect(-0.21 * s, -0.88 * s, 0.42 * s, 0.48 * s, [0.10 * s, 0.10 * s, 0.06 * s, 0.06 * s]); ctx.fill();
+
+            if (legend.id === 'amina') {
+                const flutter = Math.sin(stride * 1.5) * 0.06 * s;
+                ctx.fillStyle = '#b91c1c';
+                ctx.beginPath();
+                ctx.moveTo(-0.20 * s, -0.86 * s); ctx.lineTo(0.20 * s, -0.86 * s);
+                ctx.lineTo(0.28 * s + flutter, -0.34 * s); ctx.lineTo(-0.28 * s + flutter, -0.34 * s);
+                ctx.closePath(); ctx.fill();
+            } else if (legend.id === 'moremi') {
+                ctx.fillStyle = '#facc15'; ctx.fillRect(-0.21 * s, -0.52 * s, 0.42 * s, 0.08 * s);
+            } else if (legend.id === 'jaja') {
+                ctx.fillStyle = '#facc15'; ctx.fillRect(-0.04 * s, -0.86 * s, 0.08 * s, 0.44 * s);
+            } else if (legend.id === 'funmilayo') {
+                ctx.fillStyle = '#1e3a5f'; ctx.fillRect(-0.22 * s, -0.54 * s, 0.44 * s, 0.22 * s);
+            }
+
+            function drawArm(side, phase) {
+                const shX = side * 0.23 * s, shY = -0.82 * s;
+                const handX = shX + side * 0.05 * s, handY = shY + 0.30 * s + phase * 0.14 * s;
+                ctx.strokeStyle = c.coat; ctx.lineWidth = 0.09 * s; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(handX, handY); ctx.stroke();
+                ctx.fillStyle = c.skin; ctx.beginPath(); ctx.arc(handX, handY, 0.048 * s, 0, Math.PI * 2); ctx.fill();
+
+                if (side === 1 && legend.id === 'moremi') {
+                    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 0.03 * s;
+                    ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(handX + 0.10 * s, handY - 0.26 * s); ctx.stroke();
+                    ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(handX + 0.10 * s, handY - 0.30 * s, (0.08 + Math.sin(t * 16) * 0.018) * s, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            drawArm(-1, armSwing); drawArm(1, -armSwing);
+
+            const headY = -1.03 * s;
+            ctx.fillStyle = c.skin; ctx.fillRect(-0.06 * s, -0.94 * s, 0.12 * s, 0.10 * s);
+            ctx.beginPath(); ctx.arc(0, headY, 0.155 * s, 0, Math.PI * 2); ctx.fill();
+
+            if (legend.id === 'macaulay') {
+                ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(0, headY - 0.02 * s, 0.162 * s, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
+            } else if (legend.id === 'moremi') {
+                ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.arc(0, headY - 0.06 * s, 0.18 * s, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 0.035 * s; ctx.beginPath(); ctx.arc(0, headY - 0.02 * s, 0.165 * s, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+            } else if (legend.id === 'amina') {
+                ctx.fillStyle = '#f1f5f9'; ctx.beginPath(); ctx.arc(0, headY - 0.05 * s, 0.185 * s, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
+                ctx.strokeStyle = '#eab308'; ctx.lineWidth = 0.035 * s; ctx.beginPath(); ctx.moveTo(-0.17 * s, headY - 0.04 * s); ctx.lineTo(0.17 * s, headY - 0.04 * s); ctx.stroke();
+            } else if (legend.id === 'funmilayo') {
+                ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.ellipse(0, headY - 0.09 * s, 0.25 * s, 0.16 * s, 0, 0, Math.PI * 2); ctx.fill();
+            } else if (legend.id === 'jaja') {
+                ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(0, headY - 0.10 * s, 0.23 * s, 0.05 * s, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(-0.14 * s, headY - 0.34 * s, 0.28 * s, 0.24 * s);
+                ctx.fillStyle = '#facc15'; ctx.fillRect(-0.14 * s, headY - 0.16 * s, 0.28 * s, 0.055 * s);
+            }
+
+            if (state.ultTimer > 0) {
+                ctx.strokeStyle = legend.ultColor;
+                ctx.fillStyle = legend.ultColor + '33';
+                ctx.lineWidth = Math.max(3, 0.045 * s);
+                ctx.beginPath(); ctx.ellipse(0, -0.58 * s, 0.54 * s, 0.84 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (state.hasShield) {
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.88)';
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.16)';
+                ctx.lineWidth = Math.max(2, 0.03 * s);
+                ctx.beginPath(); ctx.ellipse(0, -0.58 * s, 0.44 * s, 0.72 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 10. SPAWNING, PARTICLES & CORE GAMEPLAY
+        // =========================================================================
+        function spawnWave() {
+            const zStart = MAX_Z - 4;
+            const lanes = [0, 1, 2];
+            for (let i = lanes.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+            }
+
+            if (state.jetpackTimer > 0) {
+                const skyLane = Math.floor(Math.random() * 3);
+                for (let c = 0; c < 6; c++) {
+                    state.collectibles.push({ kind: 'coin', x: LANE_X[skyLane], y: 2.85, z: zStart - c * 2.4 });
+                }
+                return;
+            }
+
+            const blockCount = (state.distance > 120 && Math.random() < 0.58) ? 2 : 1;
+            for (let i = 0; i < blockCount; i++) {
+                const lane = lanes[i];
+                const r = Math.random();
+                let type = 'danfo', height = 1.22, minY = 0, depth = 3.8, hasRamp = false;
+
+                if (r < 0.36) {
+                    type = 'danfo'; height = 1.22; minY = 0; depth = 4.2;
+                    hasRamp = Math.random() < 0.42;
+                } else if (r < 0.60) {
+                    type = 'keke'; height = 0.90; minY = 0; depth = 2.4;
+                } else if (r < 0.80) {
+                    type = 'barrier'; height = 0.50; minY = 0; depth = 1.2;
+                } else {
+                    type = 'gantry'; height = 1.60; minY = 0.62; depth = 1.2;
+                }
+
+                const signText = SIGN_DESTINATIONS[state.signIndex % SIGN_DESTINATIONS.length];
+                if (type === 'gantry') state.signIndex++;
+
+                state.obstacles.push({ lane, type, z: zStart - i * 2.8, height, minY, depth, hasRamp, signText });
+
+                if (type === 'danfo' && (hasRamp || Math.random() < 0.6)) {
+                    for (let c = -1; c <= 1; c++) {
+                        state.collectibles.push({ kind: 'coin', x: LANE_X[lane], y: 1.68, z: zStart - i * 2.8 + c * 2.0 });
+                    }
+                } else if (type === 'barrier' && Math.random() < 0.75) {
+                    for (let c = -1; c <= 1; c++) {
+                        state.collectibles.push({ kind: 'coin', x: LANE_X[lane], y: c === 0 ? 1.15 : 0.78, z: zStart + c * 2.2 });
+                    }
+                }
+            }
+
+            const openLane = lanes[2];
+            if (Math.random() < 0.20) {
+                const kinds = ['magnet', 'shield', 'double', 'sneakers', 'jetpack'];
+                state.collectibles.push({ kind: kinds[Math.floor(Math.random() * kinds.length)], x: LANE_X[openLane], y: 0.55, z: zStart });
+            } else if (Math.random() < 0.85) {
+                const count = 3 + Math.floor(Math.random() * 3);
+                for (let c = 0; c < count; c++) {
+                    state.collectibles.push({ kind: 'coin', x: LANE_X[openLane], y: 0.45, z: zStart - c * 2.5 });
+                }
+            }
+        }
+
+        function spawnParticles(wx, wy, wz, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                state.particles.push({
+                    x: wx, y: wy, z: wz,
+                    vx: (Math.random() - 0.5) * 3.8, vy: Math.random() * 4.2 + 1.5, vz: (Math.random() - 0.5) * 2.5,
+                    color, life: 0.42 + Math.random() * 0.25
+                });
+            }
+        }
+
+        function showToast(message, bgClass = 'bg-emerald-600/95') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `toast-anim ${bgClass} text-white font-display font-bold text-xs sm:text-base px-4 py-2 rounded-full border border-amber-300/70 shadow-xl whitespace-nowrap`;
+            el.textContent = message;
+            container.innerHTML = '';
+            container.appendChild(el);
+            setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
+        }
+
+        // =========================================================================
+        // 11. PLAYER ACTIONS, STREET RIDES & LEGEND ULTIMATES
+        // =========================================================================
+        function moveLeft() {
+            if (state.mode !== 'playing') return;
+            if (state.lane > 0) { state.lane--; AudioEngine.playLane(); spawnParticles(state.playerX, state.playerY + 0.05, PLAYER_Z, '#d6d3d1', 4); }
+        }
+        function moveRight() {
+            if (state.mode !== 'playing') return;
+            if (state.lane < 2) { state.lane++; AudioEngine.playLane(); spawnParticles(state.playerX, state.playerY + 0.05, PLAYER_Z, '#d6d3d1', 4); }
+        }
+        function triggerJump() {
+            if (state.mode !== 'playing' || state.jetpackTimer > 0) return;
+            if (!state.isJumping) {
+                state.isJumping = true;
+                state.velY = state.sneakersTimer > 0 ? BASE_JUMP_VEL * 1.42 : BASE_JUMP_VEL;
+                state.isSliding = false;
+                state.slideTimer = 0;
+                AudioEngine.playJump();
+                spawnParticles(state.playerX, state.playerY + 0.05, PLAYER_Z, state.sneakersTimer > 0 ? '#f97316' : '#e7e5e4', 7);
+                updateMissionProgress('jumps', 1);
+            }
+        }
+        function triggerSlide() {
+            if (state.mode !== 'playing' || state.jetpackTimer > 0) return;
+            if (state.isJumping) state.velY = -28;
+            state.isSliding = true;
+            state.slideTimer = 0.65;
+            AudioEngine.playSlide();
+            updateMissionProgress('slides', 1);
+        }
+
+        function activateStreetRide() {
+            if (state.mode !== 'playing' || state.rideTimer > 0) return;
+            if (profile.streetRides <= 0) {
+                showToast('🏍️ Out of Power Okadas! Buy more in Shop', 'bg-red-600/95');
+                return;
+            }
+            profile.streetRides -= 1;
+            state.rideTimer = 18;
+            saveProfile();
+            AudioEngine.playPowerup();
+            spawnParticles(state.playerX, state.playerY + 0.3, PLAYER_Z, '#10b981', 16);
+            showToast('🏍️ POWER OKADA ACTIVATED! Crash Protected!', 'bg-emerald-600/95');
+            updateMissionProgress('use_ride', 1);
+            updateHUD();
+        }
+
+        function activateUltimate() {
+            if (state.mode !== 'playing' || state.ultMeter < 100 || state.ultTimer > 0) return;
+            const legend = getActiveLegend();
+            state.ultMeter = 0;
+            state.ultTimer = 6.0;
+            state.cameraShake = 8;
+            AudioEngine.playPowerup();
+            spawnParticles(state.playerX, state.playerY + 0.6, PLAYER_Z, legend.ultColor, 24);
+            showToast(`⚡ ${legend.perk.toUpperCase()} UNLEASHED!`, 'bg-amber-600/95');
+            updateMissionProgress('use_ult', 1);
+            updateHUD();
+        }
+
+        function activateHeadstart() {
+            if (state.mode !== 'playing' || state.headstartWindow <= 0 || profile.headstarts <= 0) return;
+            profile.headstarts -= 1;
+            saveProfile();
+            state.headstartWindow = 0;
+            state.jetpackTimer = 5.5;
+            state.ultTimer = 5.5;
+            document.getElementById('headstart-prompt').classList.add('hidden');
+            AudioEngine.playPowerup();
+            showToast('🚀 EXPRESSWAY HEADSTART! TURBO BOOST!', 'bg-amber-500/95');
+        }
+
+        // =========================================================================
+        // 12. SHOP, MISSIONS & LEGEND UNLOCK UI
+        // =========================================================================
+        function previewLegend(index) {
+            state.previewLegendIndex = index;
+            const legend = LEGENDS[index];
+            const isUnlocked = profile.unlockedLegends.includes(legend.id);
+            const svg = getLegendPortraitSVG(legend.id);
+
+            document.getElementById('featured-portrait').innerHTML = svg;
+            document.getElementById('featured-perk-pill').textContent = legend.perk;
+            document.getElementById('selected-name').textContent = legend.name;
+            document.getElementById('selected-era').textContent = legend.era;
+            document.getElementById('selected-bio').textContent = legend.bio;
+            document.getElementById('selected-ult-desc').textContent = legend.ultDesc;
+
+            const lockOverlay = document.getElementById('featured-lock-overlay');
+            const statusBadge = document.getElementById('selected-status-badge');
+            const unlockHint = document.getElementById('selected-unlock-hint');
+            const startBtn = document.getElementById('btn-start');
+            const startText = document.getElementById('btn-start-text');
+            const startIcon = document.getElementById('btn-start-icon');
+
+            if (isUnlocked) {
+                profile.selectedLegendId = legend.id;
+                saveProfile();
+                document.getElementById('hud-portrait').innerHTML = svg;
+                lockOverlay.classList.add('hidden');
+                statusBadge.textContent = 'UNLOCKED';
+                statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                unlockHint.classList.add('hidden');
+                startBtn.className = 'btn-naija w-full sm:w-auto px-7 py-3 rounded-2xl font-display text-lg sm:text-xl font-bold text-white tracking-wide flex items-center justify-center gap-2 cursor-pointer shrink-0';
+                startText.textContent = 'RUN LAGOS';
+                startIcon.textContent = '▶';
+            } else {
+                lockOverlay.classList.remove('hidden');
+                document.getElementById('featured-lock-price').textContent = `${legend.cost} 🐚`;
+                statusBadge.textContent = 'LOCKED';
+                statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/40';
+                unlockHint.classList.remove('hidden');
+                unlockHint.textContent = `🔓 Unlock: ${legend.milestoneText}`;
+
+                const canAfford = profile.bankCoins >= legend.cost;
+                startBtn.className = `${canAfford ? 'btn-gold text-slate-900' : 'btn-locked text-slate-300'} w-full sm:w-auto px-7 py-3 rounded-2xl font-display text-lg sm:text-xl font-bold tracking-wide flex items-center justify-center gap-2 cursor-pointer shrink-0`;
+                startText.textContent = canAfford ? `UNLOCK (${legend.cost} 🐚)` : `NEED ${legend.cost - profile.bankCoins} MORE 🐚`;
+                startIcon.textContent = canAfford ? '🔓' : '🔒';
+            }
+
+            document.querySelectorAll('.char-card').forEach((card, i) => {
+                card.classList.toggle('selected', i === index);
+            });
+        }
+
+        function handleStartOrUnlock() {
+            const legend = LEGENDS[state.previewLegendIndex];
+            if (profile.unlockedLegends.includes(legend.id)) {
+                startGame();
+            } else {
+                if (profile.bankCoins >= legend.cost) {
+                    profile.bankCoins -= legend.cost;
+                    profile.unlockedLegends.push(legend.id);
+                    profile.selectedLegendId = legend.id;
+                    saveProfile();
+                    AudioEngine.init().then(() => AudioEngine.playPowerup());
+                    showToast(`👑 ${legend.name} UNLOCKED!`, 'bg-amber-500/95');
+                    refreshMenuUI();
+                    previewLegend(state.previewLegendIndex);
+                } else {
+                    showToast(`Collect ${legend.cost - profile.bankCoins} more Cowries or complete milestones!`, 'bg-red-600/95');
+                }
+            }
+        }
+
+        function buildCharacterGrid() {
+            const grid = document.getElementById('character-grid');
+            grid.innerHTML = '';
+            LEGENDS.forEach((legend, idx) => {
+                const isUnlocked = profile.unlockedLegends.includes(legend.id);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `char-card rounded-2xl p-2 text-left cursor-pointer flex items-center gap-2.5 ${idx === state.previewLegendIndex ? 'selected' : ''} ${isUnlocked ? '' : 'locked-card'}`;
+                btn.innerHTML = `
+                    <div class="relative w-11 h-11 rounded-xl overflow-hidden border border-amber-400/60 shrink-0 bg-slate-900">
+                        ${getLegendPortraitSVG(legend.id)}
+                        ${isUnlocked ? '' : '<div class="absolute inset-0 bg-slate-950/60 flex items-center justify-center text-sm">🔒</div>'}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-display font-bold text-xs sm:text-sm text-white truncate">${legend.shortName}</div>
+                        <div class="text-[10px] font-semibold ${isUnlocked ? 'text-emerald-300' : 'text-amber-300'} truncate">
+                            ${isUnlocked ? legend.perk : `🔒 ${legend.cost} 🐚`}
+                        </div>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    AudioEngine.init();
+                    AudioEngine.playLane();
+                    previewLegend(idx);
+                });
+                grid.appendChild(btn);
+            });
+        }
+
+        function renderShopModal() {
+            document.getElementById('shop-bank').textContent = profile.bankCoins.toLocaleString();
+            const container = document.getElementById('shop-items-container');
+            const upgradeDefs = [
+                { key: 'jetpack', name: '🪁 Eyo Sky-Glider', desc: 'Fly above Lagos collecting obstacle-free Cowrie ribbons.' },
+                { key: 'magnet', name: '🥁 Talking Drum Magnet', desc: 'Pulls golden Cowries from all 3 lanes automatically.' },
+                { key: 'sneakers', name: '👟 Aso-Oke Spring Sandals', desc: 'Super-jump straight onto Danfo bus roofs!' },
+                { key: 'double', name: '⚡ Ankara 2x Multiplier', desc: 'Doubles your active score multiplier.' }
+            ];
+
+            let html = `<div class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Street Rides & Boosters</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-display font-bold text-white text-sm">🏍️ Power Okada (Owned: ${profile.streetRides})</div>
+                        <div class="text-[11px] text-slate-300">18s hover-ride with crash protection!</div>
+                    </div>
+                    <button onclick="buyConsumable('ride', 80)" class="btn-gold px-3 py-1.5 rounded-xl font-display font-bold text-xs text-slate-900 cursor-pointer shrink-0">80 🐚</button>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-display font-bold text-white text-sm">🚀 Headstart (Owned: ${profile.headstarts})</div>
+                        <div class="text-[11px] text-slate-300">Blast past the first 350m invincible!</div>
+                    </div>
+                    <button onclick="buyConsumable('headstart', 150)" class="btn-gold px-3 py-1.5 rounded-xl font-display font-bold text-xs text-slate-900 cursor-pointer shrink-0">150 🐚</button>
+                </div>
+            </div>
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Power-Up Upgrades (Max Lv. 5)</div>
+            <div class="space-y-2.5">`;
+
+            upgradeDefs.forEach(u => {
+                const lv = profile.upgrades[u.key] || 1;
+                const cost = lv * 150;
+                const isMax = lv >= 5;
+                html += `
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-bold text-white text-sm">${u.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Lv. ${lv}/5</span>
+                        </div>
+                        <div class="text-[11px] text-slate-300 mt-0.5">${u.desc}</div>
+                        <div class="flex gap-1 mt-1.5">
+                            ${[1,2,3,4,5].map(n => `<div class="h-1.5 w-6 rounded-full ${n <= lv ? 'bg-amber-400' : 'bg-slate-700'}"></div>`).join('')}
+                        </div>
+                    </div>
+                    <button onclick="buyUpgrade('${u.key}', ${cost})" ${isMax ? 'disabled' : ''} class="${isMax ? 'btn-locked text-slate-400' : 'btn-naija text-white'} px-3.5 py-2 rounded-xl font-display font-bold text-xs cursor-pointer shrink-0">
+                        ${isMax ? 'MAXED' : `${cost} 🐚`}
+                    </button>
+                </div>`;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        window.buyConsumable = function(kind, cost) {
+            if (profile.bankCoins < cost) { showToast('Not enough Cowries! Run to earn more 🐚', 'bg-red-600/95'); return; }
+            profile.bankCoins -= cost;
+            if (kind === 'ride') profile.streetRides += 1;
+            else profile.headstarts += 1;
+            saveProfile();
+            AudioEngine.playPowerup();
+            renderShopModal();
+            refreshMenuUI();
+        };
+
+        window.buyUpgrade = function(key, cost) {
+            if (profile.upgrades[key] >= 5) return;
+            if (profile.bankCoins < cost) { showToast('Not enough Cowries! 🐚', 'bg-red-600/95'); return; }
+            profile.bankCoins -= cost;
+            profile.upgrades[key] += 1;
+            saveProfile();
+            AudioEngine.playPowerup();
+            renderShopModal();
+            refreshMenuUI();
+        };
+
+        function renderMissionsModal() {
+            document.getElementById('missions-mult-display').textContent = `${profile.multiplier}x`;
+            const list = document.getElementById('missions-list');
+            list.innerHTML = profile.activeMissions.map(m => {
+                const pct = Math.min(100, Math.round((m.progress / m.target) * 100));
+                return `
+                <div class="bg-white/5 border ${m.done ? 'border-emerald-400/60 bg-emerald-950/30' : 'border-white/10'} rounded-2xl p-3.5">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="font-semibold text-sm text-white">${m.done ? '✅ ' : '🎯 '}${m.label}</span>
+                        <span class="font-display font-bold text-xs text-amber-400">+${m.reward} 🐚</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full ${m.done ? 'bg-emerald-400' : 'bg-purple-500'}" style="width:${pct}%"></div>
+                    </div>
+                    <div class="text-[11px] text-slate-300 mt-1 text-right">${Math.floor(m.progress)} / ${m.target}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function refreshMenuUI() {
+            document.getElementById('menu-bank').textContent = profile.bankCoins.toLocaleString();
+            document.getElementById('menu-highscore').textContent = profile.highScore.toLocaleString();
+            document.getElementById('menu-mult').textContent = `${profile.multiplier}x`;
+            const remaining = profile.activeMissions.filter(m => !m.done).length;
+            document.getElementById('missions-badge').textContent = remaining;
+            buildCharacterGrid();
+        }
+
+        // =========================================================================
+        // 13. GAME LIFECYCLE (START, PAUSE, GAME OVER, HUD)
+        // =========================================================================
+        async function startGame() {
+            await AudioEngine.init();
+            profile.activeMissions.forEach(m => {
+                if (!m.done && (m.type === 'coins_run' || m.type === 'distance_run' || m.type === 'jumps')) m.progress = 0;
+            });
+
+            state.mode = 'playing';
+            state.lane = 1;
+            state.playerX = 0;
+            state.playerY = 0;
+            state.groundY = 0;
+            state.wasOnRoof = false;
+            state.velY = 0;
+            state.isJumping = false;
+            state.isSliding = false;
+            state.slideTimer = 0;
+            state.speed = BASE_SPEED;
+            state.distance = 0;
+            state.score = 0;
+            state.runCoins = 0;
+            state.runTime = 0;
+            state.magnetTimer = 0;
+            state.doubleTimer = 0;
+            state.sneakersTimer = 0;
+            state.jetpackTimer = 0;
+            state.rideTimer = 0;
+            state.ultMeter = 0;
+            state.ultTimer = 0;
+            state.hasShield = false;
+            state.cameraShake = 0;
+            state.biomeIndex = 0;
+            state.obstacles = [];
+            state.collectibles = [];
+            state.particles = [];
+            state.spawnTimer = 0.7;
+            state.headstartWindow = profile.headstarts > 0 ? 4.0 : 0;
+
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+            document.getElementById('mobile-controls').classList.remove('hidden');
+            document.getElementById('ability-buttons').classList.remove('hidden');
+            document.getElementById('hud-portrait').innerHTML = getLegendPortraitSVG(getActiveLegend().id);
+
+            if (profile.headstarts > 0) {
+                document.getElementById('headstart-count-hud').textContent = profile.headstarts;
+                document.getElementById('headstart-prompt').classList.remove('hidden');
+            } else {
+                document.getElementById('headstart-prompt').classList.add('hidden');
+            }
+
+            updateHUD();
+            showToast(`Let's go, ${getActiveLegend().shortName}! 🇳🇬`);
+        }
+
+        function pauseGame() {
+            if (state.mode !== 'playing') return;
+            state.mode = 'paused';
+            document.getElementById('pause-screen').classList.remove('hidden');
+        }
+
+        function resumeGame() {
+            if (state.mode !== 'paused') return;
+            state.mode = 'playing';
+            lastFrameTime = performance.now();
+            document.getElementById('pause-screen').classList.add('hidden');
+        }
+
+        function returnToMenu() {
+            state.mode = 'menu';
+            state.obstacles = []; state.collectibles = []; state.particles = [];
+            state.lane = 1; state.playerX = 0; state.playerY = 0; state.groundY = 0;
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobile-controls').classList.add('hidden');
+            document.getElementById('ability-buttons').classList.add('hidden');
+            document.getElementById('pause-screen').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.add('hidden');
+            document.getElementById('menu-screen').classList.remove('hidden');
+            refreshMenuUI();
+            const idx = LEGENDS.findIndex(l => l.id === profile.selectedLegendId);
+            previewLegend(idx >= 0 ? idx : 0);
+        }
+
+        function triggerGameOver() {
+            state.mode = 'gameover';
+            state.cameraShake = 14;
+            AudioEngine.playCrash();
+
+            const finalScore = Math.floor(state.score);
+            profile.bankCoins += state.runCoins;
+            if (finalScore > profile.highScore) profile.highScore = finalScore;
+            saveProfile();
+
+            const legend = getActiveLegend();
+            document.getElementById('go-portrait').innerHTML = getLegendPortraitSVG(legend.id);
+            document.getElementById('gameover-legend-tag').textContent = `${legend.name} • ${Math.floor(state.distance)}m`;
+            document.getElementById('go-score').textContent = finalScore.toLocaleString();
+            document.getElementById('go-coins').textContent = `+${state.runCoins.toLocaleString()}`;
+            document.getElementById('go-bank').textContent = profile.bankCoins.toLocaleString();
+            document.getElementById('go-fact').textContent = legend.fact;
+
+            const nextLocked = LEGENDS.find(l => !profile.unlockedLegends.includes(l.id) && profile.bankCoins >= l.cost);
+            const nudge = document.getElementById('go-unlock-nudge');
+            if (nextLocked) {
+                nudge.classList.remove('hidden');
+                nudge.textContent = `🔓 You have enough Cowries to unlock ${nextLocked.name}! Tap LEGENDS!`;
+            } else {
+                nudge.classList.add('hidden');
+            }
+
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('mobile-controls').classList.add('hidden');
+            document.getElementById('ability-buttons').classList.add('hidden');
+            document.getElementById('gameover-screen').classList.remove('hidden');
+        }
+
+        function updateHUD() {
+            const mult = profile.multiplier * (state.doubleTimer > 0 ? 2 : 1);
+            document.getElementById('hud-score').textContent = Math.floor(state.score).toLocaleString();
+            document.getElementById('hud-mult').textContent = `${mult}x`;
+            document.getElementById('hud-coins').textContent = state.runCoins.toLocaleString();
+            document.getElementById('hud-distance').textContent = `${Math.floor(state.distance)}m`;
+            document.getElementById('hud-biome').textContent = BIOMES[state.biomeIndex % BIOMES.length].name;
+
+            const pct = Math.min(100, Math.floor(state.ultMeter));
+            document.getElementById('hud-ult-bar').style.width = `${pct}%`;
+            document.getElementById('hud-ult-pct').textContent = `${pct}%`;
+            document.getElementById('btn-ult-pct').textContent = pct >= 100 ? 'READY!' : `${pct}%`;
+
+            const ultBtn = document.getElementById('btn-trigger-ult');
+            if (pct >= 100) {
+                ultBtn.classList.remove('opacity-60');
+                ultBtn.classList.add('ult-ready', 'border-amber-400', 'bg-amber-500/20');
+            } else {
+                ultBtn.classList.add('opacity-60');
+                ultBtn.classList.remove('ult-ready', 'border-amber-400', 'bg-amber-500/20');
+            }
+
+            document.getElementById('hud-ride-count').textContent = state.rideTimer > 0 ? `${Math.ceil(state.rideTimer)}s` : `x${profile.streetRides}`;
+
+            let html = '';
+            if (state.jetpackTimer > 0) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-purple-300 border-purple-400">🪁 ${Math.ceil(state.jetpackTimer)}s</div>`;
+            if (state.sneakersTimer > 0) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-orange-300 border-orange-400">👟 ${Math.ceil(state.sneakersTimer)}s</div>`;
+            if (state.rideTimer > 0) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-emerald-300 border-emerald-400">🏍️ ${Math.ceil(state.rideTimer)}s</div>`;
+            if (state.hasShield) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-amber-300 border-amber-400">🛡️ Shield</div>`;
+            if (state.magnetTimer > 0) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-sky-300 border-sky-400">🥁 ${Math.ceil(state.magnetTimer)}s</div>`;
+            if (state.doubleTimer > 0) html += `<div class="glass-panel rounded-xl px-2 py-1 text-[11px] font-bold text-green-300 border-green-400">⚡ 2x (${Math.ceil(state.doubleTimer)}s)</div>`;
+            document.getElementById('powerup-indicators').innerHTML = html;
+            document.getElementById('powerup-indicators-mobile').innerHTML = html;
+        }
+
+        // =========================================================================
+        // 15. MAIN UPDATE & RENDER LOOP
+        // =========================================================================
+        let lastFrameTime = 0;
+
+        function update(dt) {
+            if (state.mode === 'menu') {
+                const menuSpeed = 12;
+                state.roadScroll += menuSpeed * dt;
+                state.scenery.forEach(s => { s.z -= menuSpeed * dt; });
+                state.scenery = state.scenery.filter(s => s.z > 0.6);
+                state.sceneryTimer -= dt;
+                if (state.sceneryTimer <= 0) { spawnSceneryPair(MAX_Z - 2); state.sceneryTimer = 0.65; }
+                return;
+            }
+
+            if (state.mode !== 'playing') {
+                updateParticles(dt);
+                if (state.cameraShake > 0) state.cameraShake = Math.max(0, state.cameraShake - dt * 35);
+                return;
+            }
+
+            state.runTime += dt;
+
+            if (state.headstartWindow > 0) {
+                state.headstartWindow -= dt;
+                if (state.headstartWindow <= 0) document.getElementById('headstart-prompt').classList.add('hidden');
+            }
+
+            let targetSpeed = Math.min(MAX_SPEED, BASE_SPEED + state.distance * 0.017);
+            if (state.jetpackTimer > 0) targetSpeed *= 1.45;
+            if (state.ultTimer > 0) targetSpeed *= 1.32;
+            state.speed = targetSpeed;
+
+            const moveZ = state.speed * dt;
+            state.roadScroll += moveZ;
+            state.distance += moveZ * 0.55;
+
+            const newBiome = Math.floor(state.distance / 500) % BIOMES.length;
+            if (newBiome !== state.biomeIndex) {
+                state.biomeIndex = newBiome;
+                showToast(`🌍 ENTERING: ${BIOMES[newBiome].name.toUpperCase()}!`, 'bg-indigo-600/95');
+            }
+
+            const mult = profile.multiplier * (state.doubleTimer > 0 ? 2 : 1);
+            state.score += moveZ * 0.9 * mult;
+            updateMissionProgress('distance_run', state.distance, true);
+            checkMilestoneUnlocks();
+
+            if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - dt);
+            if (state.doubleTimer > 0) state.doubleTimer = Math.max(0, state.doubleTimer - dt);
+            if (state.sneakersTimer > 0) state.sneakersTimer = Math.max(0, state.sneakersTimer - dt);
+            if (state.jetpackTimer > 0) state.jetpackTimer = Math.max(0, state.jetpackTimer - dt);
+            if (state.rideTimer > 0) state.rideTimer = Math.max(0, state.rideTimer - dt);
+            if (state.ultTimer > 0) state.ultTimer = Math.max(0, state.ultTimer - dt);
+            if (state.cameraShake > 0) state.cameraShake = Math.max(0, state.cameraShake - dt * 35);
+
+            state.playerX += (LANE_X[state.lane] - state.playerX) * Math.min(1, dt * 16);
+
+            let roofSupport = 0;
+            for (const obs of state.obstacles) {
+                if (obs.type === 'danfo') {
+                    const dx = Math.abs(state.playerX - LANE_X[obs.lane]);
+                    if (dx < 0.48) {
+                        const dz = obs.z - PLAYER_Z;
+                        if (obs.hasRamp && dz > -0.5 && dz < 3.4) {
+                            const tRamp = Math.max(0, Math.min(1, (3.4 - dz) / 2.6));
+                            roofSupport = Math.max(roofSupport, tRamp * 1.24);
+                        }
+                        if (Math.abs(dz) < obs.depth * 0.56 && state.playerY >= 0.96) {
+                            roofSupport = Math.max(roofSupport, 1.24);
+                        }
+                    }
+                }
+            }
+            state.groundY = roofSupport;
+
+            if (roofSupport >= 1.2 && !state.wasOnRoof) {
+                state.wasOnRoof = true;
+                state.score += 100 * mult;
+                updateMissionProgress('roofs', 1);
+                showToast('🚌 DANFO ROOF RUN! +100', 'bg-amber-600/95');
+            } else if (roofSupport < 0.2) {
+                state.wasOnRoof = false;
+            }
+
+            if (state.jetpackTimer > 0) {
+                state.playerY += (2.8 - state.playerY) * Math.min(1, dt * 7);
+                state.velY = 0;
+                state.isJumping = false;
+            } else {
+                if (state.playerY > state.groundY || state.isJumping) {
+                    state.playerY += state.velY * dt;
+                    state.velY += GRAVITY * dt;
+                    if (state.playerY <= state.groundY) {
+                        state.playerY = state.groundY;
+                        state.velY = 0;
+                        state.isJumping = false;
+                        spawnParticles(state.playerX, state.groundY + 0.05, PLAYER_Z, '#d6d3d1', 4);
+                    }
+                } else {
+                    state.playerY = state.groundY;
+                }
+            }
+
+            if (state.isSliding) {
+                state.slideTimer -= dt;
+                if (state.slideTimer <= 0) state.isSliding = false;
+            }
+
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+                spawnWave();
+                state.spawnTimer = Math.max(0.50, 1.22 - (state.speed - BASE_SPEED) * 0.017);
+            }
+            state.sceneryTimer -= dt;
+            if (state.sceneryTimer <= 0) {
+                spawnSceneryPair(MAX_Z - 2);
+                state.sceneryTimer = Math.max(0.20, 8.0 / state.speed);
+            }
+
+            for (let i = state.scenery.length - 1; i >= 0; i--) {
+                state.scenery[i].z -= moveZ;
+                if (state.scenery[i].z < 0.6) state.scenery.splice(i, 1);
+            }
+
+            const pBottom = state.playerY;
+            const pTop = state.playerY + (state.isSliding ? 0.50 : 1.05);
+
+            for (let i = state.obstacles.length - 1; i >= 0; i--) {
+                const obs = state.obstacles[i];
+                obs.z -= moveZ;
+
+                if (state.jetpackTimer <= 0) {
+                    const dz = Math.abs(obs.z - PLAYER_Z);
+                    if (dz < obs.depth * 0.42) {
+                        const dx = Math.abs(state.playerX - LANE_X[obs.lane]);
+                        if (dx < 0.42) {
+                            const safeOnRoof = obs.type === 'danfo' && (pBottom >= 0.92 || obs.hasRamp);
+                            const hitY = !safeOnRoof && (pTop > obs.minY && pBottom < obs.height - 0.12);
+
+                            if (hitY) {
+                                if (state.ultTimer > 0) {
+                                    state.cameraShake = 8;
+                                    state.score += 150 * mult;
+                                    AudioEngine.playSmash();
+                                    spawnParticles(LANE_X[obs.lane], 0.6, obs.z, getActiveLegend().ultColor, 18);
+                                    state.obstacles.splice(i, 1);
+                                    continue;
+                                } else if (state.rideTimer > 0) {
+                                    state.rideTimer = 0;
+                                    state.cameraShake = 12;
+                                    AudioEngine.playSmash();
+                                    spawnParticles(LANE_X[obs.lane], 0.5, obs.z, '#10b981', 20);
+                                    state.obstacles.splice(i, 1);
+                                    showToast('🏍️ POWER OKADA SAVED YOUR RUN!', 'bg-emerald-600/95');
+                                    continue;
+                                } else if (state.hasShield) {
+                                    state.hasShield = false;
+                                    state.cameraShake = 10;
+                                    AudioEngine.playSmash();
+                                    spawnParticles(LANE_X[obs.lane], 0.5, obs.z, '#facc15', 16);
+                                    state.obstacles.splice(i, 1);
+                                    showToast('🛡️ Benin Bronze Shield Saved You!', 'bg-amber-600/95');
+                                    continue;
+                                } else {
+                                    spawnParticles(state.playerX, 0.5, PLAYER_Z, '#ef4444', 18);
+                                    triggerGameOver();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (obs.z < 0.5) state.obstacles.splice(i, 1);
+            }
+
+            const magActive = state.magnetTimer > 0 || (state.ultTimer > 0 && getActiveLegend().id === 'jaja');
+            for (let i = state.collectibles.length - 1; i >= 0; i--) {
+                const col = state.collectibles[i];
+                col.z -= moveZ;
+
+                if (col.kind === 'coin' && magActive && col.z < 20 && col.z > PLAYER_Z - 1) {
+                    col.x += (state.playerX - col.x) * Math.min(1, dt * 13);
+                    col.y += ((state.playerY + 0.55) - col.y) * Math.min(1, dt * 13);
+                }
+
+                if (Math.abs(col.z - PLAYER_Z) < 1.3 && Math.abs(col.x - state.playerX) < 0.58 && Math.abs(col.y - (state.playerY + 0.52)) < 0.85) {
+                    if (col.kind === 'coin') {
+                        const coinVal = (state.ultTimer > 0 && getActiveLegend().id === 'jaja') ? 3 : 1;
+                        state.runCoins += coinVal;
+                        state.score += 15 * mult * coinVal;
+                        if (state.ultTimer <= 0) state.ultMeter = Math.min(100, state.ultMeter + 4.5);
+                        AudioEngine.playCoin();
+                        spawnParticles(col.x, col.y, col.z, '#facc15', 5);
+                        updateMissionProgress('coins_run', state.runCoins, true);
+                    } else if (col.kind === 'magnet') {
+                        state.magnetTimer = 7 + (profile.upgrades.magnet * 2);
+                        AudioEngine.playPowerup();
+                        showToast('🥁 Talking Drum Magnet!', 'bg-sky-600/95');
+                    } else if (col.kind === 'shield') {
+                        state.hasShield = true;
+                        AudioEngine.playPowerup();
+                        showToast('🛡️ Benin Bronze Shield!', 'bg-amber-600/95');
+                    } else if (col.kind === 'double') {
+                        state.doubleTimer = 7 + (profile.upgrades.double * 2);
+                        AudioEngine.playPowerup();
+                        showToast('⚡ Ankara 2x Score Boost!', 'bg-emerald-600/95');
+                    } else if (col.kind === 'sneakers') {
+                        state.sneakersTimer = 7 + (profile.upgrades.sneakers * 2);
+                        AudioEngine.playPowerup();
+                        showToast('👟 Aso-Oke Spring Sandals! Jump on Danfos!', 'bg-orange-600/95');
+                    } else if (col.kind === 'jetpack') {
+                        state.jetpackTimer = 6 + (profile.upgrades.jetpack * 1.8);
+                        AudioEngine.playPowerup();
+                        showToast('🪁 EYO SKY-GLIDER! Fly Over Lagos!', 'bg-purple-600/95');
+                    }
+                    state.collectibles.splice(i, 1);
+                    continue;
+                }
+                if (col.z < 0.5) state.collectibles.splice(i, 1);
+            }
+
+            updateParticles(dt);
+            updateHUD();
+        }
+
+        function updateParticles(dt) {
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+                p.vy -= 14 * dt; p.life -= dt;
+                if (p.life <= 0) state.particles.splice(i, 1);
+            }
+        }
+
+        function render(t) {
+            ctx.save();
+            if (state.cameraShake > 0) {
+                ctx.translate((Math.random() - 0.5) * state.cameraShake, (Math.random() - 0.5) * state.cameraShake);
+            }
+
+            drawSkyAndNigerianSkyline(t);
+            drawExpresswayRoad();
+
+            const renderQueue = [];
+            state.scenery.forEach(item => renderQueue.push({ z: item.z, draw: () => drawSceneryItem(item, t) }));
+            state.obstacles.forEach(obs => renderQueue.push({
+                z: obs.z,
+                draw: () => {
+                    if (obs.type === 'danfo') drawDanfoBus(obs);
+                    else if (obs.type === 'keke') drawKekeNapep(obs);
+                    else if (obs.type === 'barrier') drawLowBarrier(obs, t);
+                    else drawOverheadGantry(obs);
+                }
+            }));
+            state.collectibles.forEach(col => renderQueue.push({ z: col.z, draw: () => drawCollectible(col, t) }));
+            if (state.mode !== 'menu') renderQueue.push({ z: PLAYER_Z, draw: () => drawPlayerRunner(t) });
+
+            renderQueue.sort((a, b) => b.z - a.z);
+            renderQueue.forEach(entry => entry.draw());
+
+            state.particles.forEach(pt => {
+                const pp = project(pt.x, pt.y, pt.z);
+                const r = Math.max(2, 0.045 * pp.scale * Math.min(1, pt.life * 2.5));
+                ctx.fillStyle = pt.color;
+                ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 2));
+                ctx.beginPath(); ctx.arc(pp.sx, pp.sy, r, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function gameLoop(now) {
+            requestAnimationFrame(gameLoop);
+            const dt = Math.min(0.05, (now - lastFrameTime) / 1000 || 0.016);
+            lastFrameTime = now;
+            update(dt);
+            render(now / 1000);
+        }
+
+        // =========================================================================
+        // 16. INPUT & UI EVENT BINDINGS
+        // =========================================================================
+        function bindEvents() {
+            window.addEventListener('resize', resizeCanvas);
+
+            window.addEventListener('keydown', (e) => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+                if (state.mode === 'playing') {
+                    if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveLeft();
+                    else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveRight();
+                    else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') triggerJump();
+                    else if (e.code === 'ArrowDown' || e.code === 'KeyS') triggerSlide();
+                    else if (e.code === 'KeyB' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') activateStreetRide();
+                    else if (e.code === 'KeyE' || e.code === 'KeyF') activateUltimate();
+                    else if (e.code === 'KeyP' || e.code === 'Escape') pauseGame();
+                } else if (state.mode === 'paused' && (e.code === 'KeyP' || e.code === 'Escape')) {
+                    resumeGame();
+                } else if (state.mode === 'menu' && e.code === 'Enter') {
+                    handleStartOrUnlock();
+                }
+            });
+
+            let touchStartX = 0, touchStartY = 0, lastTap = 0;
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (state.mode !== 'playing' || e.changedTouches.length === 0) return;
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) {
+                    const now = Date.now();
+                    if (now - lastTap < 300) activateStreetRide();
+                    lastTap = now;
+                    return;
+                }
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx > 0) moveRight(); else moveLeft();
+                } else {
+                    if (dy < 0) triggerJump(); else triggerSlide();
+                }
+            }, { passive: true });
+
+            document.getElementById('btn-start').addEventListener('click', handleStartOrUnlock);
+            document.getElementById('btn-pause').addEventListener('click', pauseGame);
+            document.getElementById('btn-resume').addEventListener('click', resumeGame);
+            document.getElementById('btn-pause-menu').addEventListener('click', returnToMenu);
+            document.getElementById('btn-retry').addEventListener('click', startGame);
+            document.getElementById('btn-go-menu').addEventListener('click', returnToMenu);
+            document.getElementById('btn-mute').addEventListener('click', () => AudioEngine.toggleMute());
+            document.getElementById('menu-mute').addEventListener('click', () => AudioEngine.toggleMute());
+
+            document.getElementById('btn-trigger-ride').addEventListener('click', activateStreetRide);
+            document.getElementById('btn-trigger-ult').addEventListener('click', activateUltimate);
+            document.getElementById('btn-use-headstart').addEventListener('click', activateHeadstart);
+
+            document.getElementById('ctrl-left').addEventListener('click', moveLeft);
+            document.getElementById('ctrl-right').addEventListener('click', moveRight);
+            document.getElementById('ctrl-jump').addEventListener('click', triggerJump);
+            document.getElementById('ctrl-slide').addEventListener('click', triggerSlide);
+
+            const openShop = () => { renderShopModal(); document.getElementById('shop-modal').classList.remove('hidden'); };
+            document.getElementById('btn-open-shop').addEventListener('click', openShop);
+            document.getElementById('btn-go-shop').addEventListener('click', openShop);
+            document.getElementById('btn-close-shop').addEventListener('click', () => {
+                document.getElementById('shop-modal').classList.add('hidden');
+                previewLegend(state.previewLegendIndex);
+            });
+
+            document.getElementById('btn-open-missions').addEventListener('click', () => {
+                renderMissionsModal();
+                document.getElementById('missions-modal').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-missions').addEventListener('click', () => {
+                document.getElementById('missions-modal').classList.add('hidden');
+            });
+
+            document.getElementById('btn-next-track').addEventListener('click', () => AudioEngine.nextTrack());
+            document.getElementById('btn-prev-track').addEventListener('click', () => AudioEngine.prevTrack());
+            document.getElementById('btn-hud-radio').addEventListener('click', () => AudioEngine.nextTrack());
+            document.getElementById('btn-upload-mp3').addEventListener('click', () => {
+                document.getElementById('mp3-upload-input').click();
+            });
+            document.getElementById('mp3-upload-input').addEventListener('change', (e) => {
+                AudioEngine.addCustomFiles(e.target.files);
+            });
+            document.getElementById('custom-audio').addEventListener('ended', () => AudioEngine.nextTrack());
+        }
+
+        // =========================================================================
+        // 15. BOOTSTRAP ON WINDOW LOAD
+        // =========================================================================
+        // 17. BOOTSTRAP ON WINDOW LOAD
+        // =========================================================================
+        window.onload = function () {
+            loadProfile();
+            resizeCanvas();
+            initClouds();
+            for (let z = MAX_Z - 4; z >= 4; z -= 8.5) spawnSceneryPair(z);
+            refreshMenuUI();
+            const startIdx = LEGENDS.findIndex(l => l.id === profile.selectedLegendId);
+            previewLegend(startIdx >= 0 ? startIdx : 0);
+            bindEvents();
+            lastFrameTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
