@@ -1,0 +1,24 @@
+{
+  "slots": [
+    {
+      "id": "your-brand-here",
+      "image": "",
+      "link": "",
+      "alt": "Your brand here",
+      "weight": 1,
+      "startDate": "",
+      "endDate": "",
+      "format": "billboard-16x9"
+    },
+    {
+      "id": "your-banner-here",
+      "image": "",
+      "link": "",
+      "alt": "Your brand here",
+      "weight": 1,
+      "startDate": "",
+      "endDate": "",
+      "format": "banner-4x1"
+    }
+  ]
+}
