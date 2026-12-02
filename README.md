@@ -65,4 +65,4 @@ After this is on `main`:
 3. Choose branch **`main`** and folder **`/ (root)`**. Save.
 4. The site is `https://pinnaclecryptng.github.io/naija-rush-legends/`.
 
-There is no build command. `index.html` is the entry. Three.js, GLTFLoader, Tone.js, Fredoka, and Plus Jakarta Sans are in the repo. Pixel ratio is capped at 2. If frames stay slow, the shadow map turns off and a contact disc under the runner remains.
+There is no build command. `index.html` is the entry. Three.js, GLTFLoader, Tone.js, Fredoka, and Plus Jakarta Sans are in the repo. Pixel ratio is capped at 2. If frames stay slow, the renderer first drops its resolution scale, and if they stay slow after that the shadow map turns off. A soft contact disc under the runner remains. A new run resets the road, shop, and gantry positions, so the street does not disappear on the second start.

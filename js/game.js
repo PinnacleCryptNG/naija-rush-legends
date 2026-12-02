@@ -697,7 +697,7 @@
         z: spawnAhead() - overshoot,
         variant: src.variant,
         resolved: false,
-        span: src.kind === 'ramp' ? 12 : (src.kind === 'danfo' ? 3.4 : 0)
+        span: src.kind === 'ramp' ? 20 : (src.kind === 'danfo' ? 3.4 : 0)
       });
     }
     for (i = 0; i < row.pickups.length; i++) {
@@ -1190,7 +1190,7 @@
           z: z,
           variant: lane,
           resolved: false,
-          span: kind === 'ramp' ? 12 : (kind === 'danfo' ? 3.4 : 0)
+          span: kind === 'ramp' ? 20 : (kind === 'danfo' ? 3.4 : 0)
         });
       },
       spawnPickup: function (kind, lane, z) {
