@@ -1,4 +1,5 @@
-var CACHE = 'nlr-v1';
+/* Bump this on every release: the cache is read first, so an old name keeps old files. */
+var CACHE = 'nlr-v2';
 var SHELL = [
   './',
   './index.html',
@@ -24,13 +25,18 @@ self.addEventListener('install', function (event) {
 });
 
 self.addEventListener('activate', function (event) {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(caches.keys().then(function (keys) {
+    return Promise.all(keys.map(function (key) {
+      return key === CACHE ? null : caches.delete(key);
+    }));
+  }).then(function () { return self.clients.claim(); }));
 });
 
 self.addEventListener('fetch', function (event) {
   var url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.indexOf('/ads/') === 0) {
+  /* Ad slots and the legend model list change between releases: network first. */
+  if (url.pathname.indexOf('/ads/') !== -1 || url.pathname.indexOf('/legends/manifest.json') !== -1) {
     event.respondWith(fetch(event.request).catch(function () {
       return caches.match(event.request);
     }));
