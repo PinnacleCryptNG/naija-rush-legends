@@ -116,38 +116,55 @@
     return save;
   }
 
+  var legendRetry = 0;
+  var photoTries = 0;
+
   function renderLegends() {
     var save = refresh();
     var list = $('legend-list');
     list.innerHTML = '';
+    var photosIn = true;
     window.NLR.LEGENDS.forEach(function (legend) {
       var unlocked = save.unlocked.indexOf(legend.id) !== -1;
-      var card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'legend-card' + (previewId === legend.id ? ' selected' : '');
-      card.dataset.legendId = legend.id;
+      var tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'legend-tile' + (previewId === legend.id ? ' selected' : '') + (unlocked ? '' : ' locked');
+      tile.dataset.legendId = legend.id;
+      tile.setAttribute('aria-label', legend.name + (unlocked ? '' : ', locked'));
       var canvas = document.createElement('canvas');
-      canvas.width = 144;
-      canvas.height = 192;
-      window.NLR.draw.portrait(canvas.getContext('2d'), legend, 144, 192, 0.4);
-      var text = document.createElement('div');
-      var rule = unlocked ? legend.powerName : (legend.unlockRule || (legend.unlockCost + ' cowries'));
-      text.innerHTML = '<h3 class="font-display"></h3><p></p>';
-      text.querySelector('h3').textContent = legend.name;
-      text.querySelector('p').textContent = rule;
-      card.appendChild(canvas);
-      card.appendChild(text);
-      card.addEventListener('click', function () {
+      canvas.width = 180;
+      canvas.height = 216;
+      if (!window.NLR.draw.portrait(canvas.getContext('2d'), legend, 180, 216, 0.4, 'bust')) photosIn = false;
+      var label = document.createElement('span');
+      label.textContent = legend.id.charAt(0).toUpperCase() + legend.id.slice(1);
+      tile.appendChild(canvas);
+      tile.appendChild(label);
+      if (!unlocked) {
+        var lock = document.createElement('i');
+        lock.className = 'lock';
+        tile.appendChild(lock);
+      }
+      tile.addEventListener('click', function () {
         previewId = legend.id;
         window.NLR.scene.setPresentation('select', legend.id);
         renderLegends();
       });
-      list.appendChild(card);
+      list.appendChild(tile);
     });
+    /* The 3D photos arrive once the models have loaded: draw the tiles again then. */
+    clearTimeout(legendRetry);
+    if (photosIn) photoTries = 0;
+    else if (photoTries++ < 40) legendRetry = setTimeout(function () { if (screen === 'select') renderLegends(); }, 400);
     var current = window.NLR.legendById(previewId);
     $('preview-name').textContent = current.name;
     var open = save.unlocked.indexOf(current.id) !== -1;
-    $('preview-rule').textContent = open ? current.ultName + ' — ' + current.ultDesc : current.unlockRule;
+    $('preview-title').textContent = current.title + (current.years ? ' · ' + current.years : '');
+    $('preview-power').textContent = current.powerName;
+    $('preview-power-desc').textContent = current.powerDesc;
+    $('preview-ult').textContent = current.ultName;
+    $('preview-ult-desc').textContent = current.ultDesc;
+    $('preview-rule').textContent = 'Locked · ' + current.unlockRule;
+    $('preview-rule').classList.toggle('hidden', open);
     var play = $('btn-preview-play');
     play.textContent = open ? 'Play' : 'Unlock · ' + format(current.unlockCost) + ' cowries';
     play.className = open ? 'btn-play font-display' : 'btn-gold font-display';
@@ -248,35 +265,57 @@
     return new Blob([arr], { type: mime });
   }
 
+  var shareFormat = 'square';
+
+  function buildShare() {
+    var line = shareLine(lastRun.legend.name);
+    var card = window.NLR.draw.shareCard(lastRun.legend, {
+      scoreText: format(lastRun.score),
+      sub: '+' + format(lastRun.coinsRun) + ' cowries',
+      footer: lastRun.mode === 'daily' && lastRun.mod ? 'Daily · ' + lastRun.mod.name : 'Endless run · Lagos',
+      isBest: !!lastRun.isBest
+    }, shareFormat);
+    var dataUrl = card.toDataURL('image/png');
+    pendingShare = {
+      dataUrl: dataUrl,
+      line: line,
+      name: 'naija-legends-rush-' + shareFormat + '.png',
+      file: new File([dataUrlToBlob(dataUrl)], 'naija-legends-rush-' + shareFormat + '.png', { type: 'image/png' })
+    };
+    $('share-img').src = dataUrl;
+    $('share-img').alt = line + ', score ' + format(lastRun.score);
+    $('share-img').className = shareFormat;
+    $('share-line').textContent = line;
+    $('btn-share-square').classList.toggle('on', shareFormat === 'square');
+    $('btn-share-story').classList.toggle('on', shareFormat === 'story');
+  }
+
   function openShare() {
     if (!lastRun) return;
-    var line = shareLine(lastRun.legend.name);
     var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     ready.then(function () {
-      var card = window.NLR.draw.shareCard(lastRun.legend, {
-        scoreText: format(lastRun.score),
-        line: line,
-        sub: '+' + format(lastRun.coinsRun) + ' cowries',
-        footer: lastRun.mode === 'daily' && lastRun.mod ? 'Daily · ' + lastRun.mod.name : 'Endless run · Lagos'
-      });
-      var dataUrl = card.toDataURL('image/png');
-      pendingShare = {
-        dataUrl: dataUrl,
-        line: line,
-        file: new File([dataUrlToBlob(dataUrl)], 'naija-legends-rush.png', { type: 'image/png' })
-      };
-      $('share-img').src = dataUrl;
-      $('share-img').alt = line;
-      $('share-line').textContent = line;
+      var photo = window.NLR.scene && window.NLR.scene.frontSprite;
+      /* Ask once to wake the 3D photo, then build the card with it. */
+      if (photo && !photo(lastRun.legend.id, 'full')) {
+        setTimeout(function () { buildShare(); show('share'); }, 350);
+        return;
+      }
+      buildShare();
       show('share');
     });
+  }
+
+  function setShareFormat(next) {
+    if (!lastRun || next === shareFormat) return;
+    shareFormat = next;
+    buildShare();
   }
 
   function downloadShare() {
     if (!pendingShare) return;
     var link = document.createElement('a');
     link.href = pendingShare.dataUrl;
-    link.download = 'naija-legends-rush.png';
+    link.download = pendingShare.name;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -403,6 +442,8 @@
     $('btn-over-shop').addEventListener('click', function () { renderShop(); show('shop'); });
     $('btn-share').addEventListener('click', openShare);
     $('btn-share-go').addEventListener('click', doShare);
+    $('btn-share-square').addEventListener('click', function () { setShareFormat('square'); });
+    $('btn-share-story').addEventListener('click', function () { setShareFormat('story'); });
     $('btn-share-save').addEventListener('click', function () { downloadShare(); showToast('Image saved.'); });
     $('btn-share-close').addEventListener('click', function () { show('over'); });
     $('ult-btn').addEventListener('click', function () { window.NLR.game.input('ult'); });
@@ -507,7 +548,9 @@
       }
     });
     if (!check.ok) console.error('Naija Legends Rush self-check', check.errors);
-    if ('serviceWorker' in navigator) {
+    /* Not while developing: a cached copy would hide every edit. */
+    var local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if ('serviceWorker' in navigator && !local) {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }
     show('menu');

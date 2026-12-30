@@ -1,5 +1,5 @@
 /* Bump this on every release: the cache is read first, so an old name keeps old files. */
-var CACHE = 'nlr-v3';
+var CACHE = 'nlr-v4';
 var SHELL = [
   './',
   './index.html',
