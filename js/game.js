@@ -218,7 +218,11 @@
       var roll = rng();
       if (roll < jollofChance) pickups.push({ kind: 'jollof', lane: lane });
       else if (roll < jollofChance + 0.08) pickups.push({ kind: POWER_PICKS[Math.floor(rng() * POWER_PICKS.length)], lane: lane });
-      else if (roll < jollofChance + 0.7) pickups.push({ kind: 'naira', lane: lane });
+      else if (roll < jollofChance + 0.5) {
+        /* Cowries come in lines to chase, the way runners lay out their coins. */
+        var trail = rng() < 0.4 ? 1 : (rng() < 0.6 ? 3 : 4);
+        for (var c = 0; c < trail; c++) pickups.push({ kind: 'naira', lane: lane, back: c * 2 });
+      }
     }
     return { obstacles: obstacles, pickups: pickups, signature: signature.join(',') };
   }
@@ -507,32 +511,42 @@
     if (gained > 0) run.ultMeter = Math.min(1, (run.ultMeter || 0) + 0.045 * gained);
   }
 
+  function powerBurst(pickup) {
+    burst('power', pickup.lane, pickup.z);
+    run.events[run.events.length - 1].kind = pickup.kind;
+  }
+
   function collect(pickup) {
     if (pickup.kind === 'pshield') {
+      powerBurst(pickup);
       run.shieldOn = true;
       toast('Shield!');
       window.NLR.audio.play('shield');
       return;
     }
     if (pickup.kind === 'pmagnet') {
+      powerBurst(pickup);
       run.magnetT = 8;
       toast('Magnet!');
       window.NLR.audio.play('power');
       return;
     }
     if (pickup.kind === 'pspring') {
+      powerBurst(pickup);
       run.springT = 8;
       toast('Spring sandals!');
       window.NLR.audio.play('power');
       return;
     }
     if (pickup.kind === 'pglider') {
+      powerBurst(pickup);
       run.gliderT = Math.max(run.gliderT, 5);
       toast('Sky-glider!');
       window.NLR.audio.play('power');
       return;
     }
     if (pickup.kind === 'pdouble') {
+      powerBurst(pickup);
       run.doubleT = 8;
       toast('2x!');
       window.NLR.audio.play('power');
@@ -555,7 +569,7 @@
       run.bonus += 10 * mult;
       run.coinsRun += gained;
       window.NLR.audio.play('coin');
-      floater('+🐚', run.laneT);
+      floater('+' + Math.round(gained), run.laneT);
       burst('coin', pickup.lane, pickup.z);
     }
     noteCowries(gained);
@@ -705,7 +719,7 @@
       run.pickups.push({
         kind: pickup.kind,
         lane: pickup.lane,
-        z: spawnAhead() + 2.3 - overshoot,
+        z: spawnAhead() + 2.3 + (pickup.back || 0) - overshoot,
         got: false
       });
     }
