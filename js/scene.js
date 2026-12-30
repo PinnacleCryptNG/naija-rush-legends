@@ -1133,12 +1133,15 @@
     var roof = playing && snap.riding ? 1 : 0;
     var glide = playing && snap.gliderT > 0 ? 1 : 0;
     var camX = focusX * 0.65;
-    var camY = (playing ? 3.9 : 3.2) + roof * 2.4 + glide * 1.6;
-    var camZ = (playing ? 7.2 : 6.4) + roof * 2.2;
+    /* On the Legends screen the camera steps in for a portrait, and aims low
+       so the legend stands in the open top half above the info panel. */
+    var showcase = !playing && presentation.screen === 'select';
+    var camY = (playing ? 3.9 : (showcase ? 1.45 : 3.2)) + roof * 2.4 + glide * 1.6;
+    var camZ = (playing ? 7.2 : (showcase ? 2.9 : 6.4)) + roof * 2.2;
     camera.position.x += (camX - camera.position.x) * 0.12;
     camera.position.y += (camY - camera.position.y) * 0.1;
     camera.position.z += (camZ - camera.position.z) * 0.1;
-    _look.set(focusX * 0.25, (playing ? 1.35 : 1.2) + roof * 1.8 + glide * 1.2, playing ? -12 : -6);
+    _look.set(focusX * 0.25, (playing ? 1.35 : (showcase ? 0.05 : 1.2)) + roof * 1.8 + glide * 1.2, playing ? -12 : (showcase ? -2 : -6));
     camera.lookAt(_look);
     if (!snap.reduceMotion) {
       var sway = Math.sin((snap.time || 0) * 1.3) * 0.05;
@@ -1710,6 +1713,11 @@
       camera.add(speedLines);
       scene.add(camera);
       loaded = true;
+      /* Start the portrait shaders early, so photos are ready when first asked for. */
+      setTimeout(function () {
+        var all = window.NLR.LEGENDS || [];
+        for (var w = 0; w < all.length; w++) frontSprite(all[w].id, 'bust');
+      }, 600);
       var boot = document.getElementById('boot');
       if (boot) boot.classList.add('hidden');
     }).catch(function () {
@@ -1717,6 +1725,113 @@
       var note = document.getElementById('webgl-fail');
       if (note) note.classList.remove('hidden');
     });
+  }
+
+  /* A studio photo of a legend's 3D model on a clear background, for the
+     legend cards and the share images. crop is 'full' or 'bust'. */
+  var photos = {};
+  var studio = null;
+  var SRGB = null;
+
+  function frontSprite(id, crop) {
+    var key = id + ':' + (crop || 'full');
+    if (photos[key]) return photos[key];
+    var rig = rigs[id];
+    if (!loaded || !renderer || !rig) return null;
+    var W = 600;
+    var H = 800;
+    if (!studio) {
+      studio = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(26, W / H, 0.1, 30) };
+      studio.target = new THREE.WebGLRenderTarget(W, H, { samples: 4 });
+      studio.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a66, 1.5));
+      var key1 = new THREE.DirectionalLight(0xfff2dc, 2.4);
+      key1.position.set(-2.5, 4, 5);
+      studio.scene.add(key1);
+      var rim = new THREE.DirectionalLight(0xffd026, 1.6);
+      rim.position.set(3, 3, -4);
+      studio.scene.add(rim);
+      SRGB = new Uint8Array(256);
+      for (var v = 0; v < 256; v++) {
+        var c = v / 255;
+        /* A gentle shoulder, then the sRGB curve: the target holds linear light. */
+        c = c / (c * 0.25 + 0.75);
+        SRGB[v] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
+      }
+    }
+    var root = rig.root;
+    var keep = { pos: root.position.clone(), rot: root.rotation.y, vis: root.visible };
+    studio.scene.add(root);
+    root.position.set(0, 0, 0);
+    root.rotation.y = Math.PI - 0.32;
+    root.visible = true;
+    if (rig.actions.Idle) {
+      playClip(rig, 'Idle');
+      rig.mixer.update(0);
+      if (rig.rootBone) rig.rootBone.position.copy(rig.bind);
+    }
+    if (crop === 'bust') {
+      studio.cam.position.set(0, 1.62, 2.3);
+      studio.cam.lookAt(0, 1.5, 0);
+    } else {
+      studio.cam.position.set(0, 1.25, 5.1);
+      studio.cam.lookAt(0, 1.02, 0);
+    }
+    studio.scene.updateMatrixWorld(true);
+    studio.cam.updateMatrixWorld(true);
+    /* The renderer refreshes a skeleton once per screen frame, so a legend
+       already drawn this frame would keep its street pose: refresh by hand. */
+    root.traverse(function (obj) {
+      if (obj.isSkinnedMesh && obj.skeleton) obj.skeleton.update();
+    });
+    var clear = new THREE.Color();
+    renderer.getClearColor(clear);
+    var alpha = renderer.getClearAlpha();
+    var shadows = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
+    renderer.setRenderTarget(studio.target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(studio.scene, studio.cam);
+    var raw = new Uint8Array(W * H * 4);
+    renderer.readRenderTargetPixels(studio.target, 0, 0, W, H, raw);
+    renderer.setRenderTarget(null);
+    renderer.setClearColor(clear, alpha);
+    renderer.shadowMap.enabled = shadows;
+    scene.add(root);
+    root.position.copy(keep.pos);
+    root.rotation.y = keep.rot;
+    root.visible = keep.vis;
+
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var img = ctx.createImageData(W, H);
+    var seen = false;
+    for (var y = 0; y < H; y++) {
+      var from = (H - 1 - y) * W * 4;
+      var to = y * W * 4;
+      for (var x = 0; x < W * 4; x += 4) {
+        var a8 = raw[from + x + 3];
+        if (a8) seen = true;
+        /* The target holds colour already multiplied by coverage: undo that at the edges. */
+        var un = a8 ? 255 / a8 : 0;
+        img.data[to + x] = SRGB[Math.min(255, Math.round(raw[from + x] * un))];
+        img.data[to + x + 1] = SRGB[Math.min(255, Math.round(raw[from + x + 1] * un))];
+        img.data[to + x + 2] = SRGB[Math.min(255, Math.round(raw[from + x + 2] * un))];
+        img.data[to + x + 3] = a8;
+      }
+    }
+    /* The first photo of a model only starts its shaders compiling, and can
+       come back empty or half drawn: take it again on the next ask. */
+    if (!rig.photoWarm) {
+      rig.photoWarm = true;
+      return null;
+    }
+    if (!seen) return null;
+    ctx.putImageData(img, 0, 0);
+    photos[key] = canvas;
+    return canvas;
   }
 
   function setPresentation(screen, legendId) {
@@ -1734,6 +1849,7 @@
     render: render,
     tap: tap,
     setPresentation: setPresentation,
+    frontSprite: frontSprite,
     biomeName: biomeName,
     ready: function () { return loaded; }
   };

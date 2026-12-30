@@ -775,20 +775,24 @@
     ctx.restore();
   }
 
-  function portrait(ctx, legend, w, h, time) {
+  function portrait(ctx, legend, w, h, time, crop) {
     ctx.clearRect(0, 0, w, h);
     var g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#1a2744');
-    g.addColorStop(1, legend.palette.robe);
+    g.addColorStop(0, '#0f5a3a');
+    g.addColorStop(1, '#06281a');
     ctx.fillStyle = g;
     roundRect(ctx, 0, 0, w, h, 18);
     ctx.fill();
-    var img = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id);
+    var img = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id, crop || 'full');
     if (img) {
-      var ih = h * 0.92;
+      var ih = crop === 'bust' ? h : h * 0.96;
       var iw = ih * (img.width / img.height);
+      ctx.save();
+      roundRect(ctx, 0, 0, w, h, 18);
+      ctx.clip();
       ctx.drawImage(img, (w - iw) / 2, h - ih, iw, ih);
-      return;
+      ctx.restore();
+      return true;
     }
     var phase = (time || 0.4) * 8;
     legendFigure(ctx, legend, w / 2, h * 0.92, h * 0.78, {
@@ -821,63 +825,212 @@
     return px;
   }
 
-  function shareCard(legend, stats) {
-    var canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1080;
-    var ctx = canvas.getContext('2d');
-    var g = ctx.createLinearGradient(0, 0, 1080, 1080);
-    g.addColorStop(0, '#0b1322');
-    g.addColorStop(0.55, '#123024');
-    g.addColorStop(1, '#0b1322');
+  var SITE = 'naija-legends-rush.vercel.app';
+
+  function cowrieIcon(ctx, cx, cy, h) {
+    var w = h * 0.72;
+    ctx.save();
+    ctx.fillStyle = '#fff0c9';
+    ctx.strokeStyle = '#c98a1b';
+    ctx.lineWidth = h * 0.07;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#5a3410';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, w * 0.09, h * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = h * 0.035;
+    for (var i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.3, cy + i * h * 0.13);
+      ctx.lineTo(cx + w * 0.3, cy + i * h * 0.13);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* The shared backdrop of every share image: deep green, a gold sunburst
+     behind the hero, and a double frame. */
+  function cardBackdrop(ctx, W, H, cx, cy, reach) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b4a2f');
+    g.addColorStop(0.6, '#06281a');
+    g.addColorStop(1, '#03150d');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 1080, 1080);
-
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(255,208,38,0.075)';
+    for (var i = 0; i < 18; i++) {
+      ctx.rotate(Math.PI / 9);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(reach * 2, -reach * 0.17);
+      ctx.lineTo(reach * 2, reach * 0.17);
+      ctx.fill();
+    }
+    ctx.restore();
+    var halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, reach);
+    halo.addColorStop(0, 'rgba(255,208,38,0.5)');
+    halo.addColorStop(0.55, 'rgba(0,184,113,0.16)');
+    halo.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#ffd026';
-    ctx.lineWidth = 16;
-    ctx.strokeRect(40, 40, 1000, 1000);
-    ctx.strokeStyle = '#00b871';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(58, 58, 964, 964);
+    ctx.lineWidth = 12;
+    roundRect(ctx, 26, 26, W - 52, H - 52, 44);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    roundRect(ctx, 44, 44, W - 88, H - 88, 30);
+    ctx.stroke();
+  }
 
+  function cardHero(ctx, legend, cx, feetY, height) {
+    var photo = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id, 'full');
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    ctx.beginPath();
+    ctx.ellipse(cx, feetY - height * 0.045, height * 0.2, height * 0.035, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    if (photo) {
+      var w = height * (photo.width / photo.height);
+      ctx.drawImage(photo, cx - w / 2, feetY - height, w, height);
+    } else {
+      legendFigure(ctx, legend, cx, feetY - height * 0.06, height * 0.8, { phase: 0.9, bob: 0, slide: false, tuck: false });
+    }
+  }
+
+  function cardText(ctx, text, x, y, maxWidth, size, weight, family, color) {
+    fitText(ctx, text, maxWidth, size, weight, family);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  function pill(ctx, cx, cy, text, size, fill, color, icon) {
+    ctx.font = '800 ' + size + 'px "Plus Jakarta Sans", sans-serif';
+    var tw = ctx.measureText(text).width;
+    var pad = size * 0.8;
+    var iw = icon ? size * 1.1 : 0;
+    var w = tw + pad * 2 + iw;
+    var h = size * 1.9;
+    ctx.fillStyle = fill;
+    roundRect(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+    ctx.fill();
+    if (icon) cowrieIcon(ctx, cx - w / 2 + pad + size * 0.36, cy, size * 1.25);
+    ctx.fillStyle = color;
+    ctx.textAlign = 'left';
+    ctx.fillText(text, cx - w / 2 + pad + iw, cy + size * 0.04);
+    ctx.textAlign = 'center';
+  }
+
+  function shareCard(legend, stats, format) {
+    var tall = format === 'story';
+    var W = 1080;
+    var H = tall ? 1920 : 1080;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    var display = 'Fredoka, sans-serif';
+    var body = '"Plus Jakarta Sans", sans-serif';
+    var heroX = tall ? 540 : 300;
+    var heroFeet = tall ? 1260 : 1020;
+    var heroH = tall ? 1010 : 880;
+    cardBackdrop(ctx, W, H, heroX, heroFeet - heroH * 0.55, tall ? 760 : 620);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffd026';
-    ctx.font = '700 46px Fredoka, sans-serif';
-    ctx.fillText('NAIJA LEGENDS RUSH', 540, 130);
 
-    ctx.save();
-    ctx.beginPath();
-    roundRect(ctx, 390, 180, 300, 340, 28);
-    ctx.clip();
-    var bg = ctx.createLinearGradient(0, 180, 0, 520);
-    bg.addColorStop(0, '#1a2744');
-    bg.addColorStop(1, legend.palette.robe);
-    ctx.fillStyle = bg;
-    ctx.fillRect(390, 180, 300, 340);
-    var face = window.NLR.scene && window.NLR.scene.frontSprite && window.NLR.scene.frontSprite(legend.id);
-    if (face) ctx.drawImage(face, 400, 190, 280, 320);
-    else legendFigure(ctx, legend, 540, 500, 300, { phase: 0.9, bob: 0, slide: false, tuck: false });
-    ctx.restore();
-
-    ctx.fillStyle = '#f8fafc';
-    fitText(ctx, stats.scoreText || '0', 900, 120, '700', 'Fredoka, sans-serif');
-    ctx.fillText(stats.scoreText || '0', 540, 640);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('SCORE', 540, 700);
-
-    var line = stats.line || '';
-    ctx.fillStyle = '#ffd026';
-    fitText(ctx, line, 900, 36, '800', '"Plus Jakarta Sans", sans-serif');
-    ctx.fillText(line, 540, 790);
-
+    var tx = tall ? 540 : 792;
+    var tw = tall ? 900 : 470;
+    var y = tall ? 150 : 132;
+    cardText(ctx, 'NAIJA LEGENDS RUSH', tx, y, tw, tall ? 74 : 50, '700', display, '#ffd026');
     ctx.fillStyle = '#00b871';
-    ctx.font = '700 28px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(stats.sub || '', 540, 870);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(stats.footer || 'Lagos', 540, 940);
+    ctx.fillRect(tx - 90, y + (tall ? 52 : 40), 60, 8);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(tx - 30, y + (tall ? 52 : 40), 60, 8);
+    ctx.fillStyle = '#00b871';
+    ctx.fillRect(tx + 30, y + (tall ? 52 : 40), 60, 8);
+
+    cardHero(ctx, legend, heroX, heroFeet, heroH);
+
+    y = tall ? 1345 : 270;
+    if (stats.isBest) {
+      pill(ctx, tx, tall ? 262 : y, 'NEW BEST', tall ? 36 : 30, '#ffd026', '#1e1b08');
+    }
+    if (tall) {
+      cardText(ctx, legend.name, tx, 1345, tw, 62, '700', display, '#ffffff');
+      cardText(ctx, legend.title || '', tx, 1408, tw, 32, '700', body, '#b6f3d0');
+      ctx.font = '800 30px ' + body;
+      ctx.fillStyle = '#d6e2d8';
+      ctx.fillText('SCORE', tx, 1490);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowOffsetY = 8;
+      cardText(ctx, stats.scoreText || '0', tx, 1595, tw, 190, '700', display, '#ffd026');
+      ctx.shadowColor = 'transparent';
+      ctx.shadowOffsetY = 0;
+      pill(ctx, tx, 1725, stats.sub || '', 34, 'rgba(255,255,255,0.14)', '#ffffff', true);
+      cardText(ctx, 'Can you beat me?  ' + SITE, tx, 1822, tw, 34, '800', body, '#ffffff');
+    } else {
+      ctx.font = '800 28px ' + body;
+      ctx.fillStyle = '#d6e2d8';
+      ctx.fillText('SCORE', tx, 350);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowOffsetY = 8;
+      cardText(ctx, stats.scoreText || '0', tx, 455, tw, 170, '700', display, '#ffd026');
+      ctx.shadowColor = 'transparent';
+      ctx.shadowOffsetY = 0;
+      pill(ctx, tx, 590, stats.sub || '', 30, 'rgba(255,255,255,0.14)', '#ffffff', true);
+      cardText(ctx, stats.footer || '', tx, 662, tw, 26, '700', body, '#b6f3d0');
+      cardText(ctx, legend.name, tx, 775, tw, 50, '700', display, '#ffffff');
+      cardText(ctx, legend.title || '', tx, 830, tw, 27, '700', body, '#b6f3d0');
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      roundRect(ctx, tx - 235, 888, 470, 118, 26);
+      ctx.fill();
+      cardText(ctx, 'Can you beat me?', tx, 928, 430, 36, '700', display, '#ffffff');
+      cardText(ctx, SITE, tx, 972, 430, 25, '800', body, '#ffd026');
+    }
+    return canvas;
+  }
+
+  /* The picture a link to the game shows when it is pasted into a chat or feed. */
+  function linkCard() {
+    var W = 1200;
+    var H = 630;
+    var canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    cardBackdrop(ctx, W, H, 850, 330, 560);
+    var order = ['amina', 'funmilayo', 'moremi', 'jaja', 'macaulay'];
+    var spots = [{ x: 640, h: 470 }, { x: 1085, h: 460 }, { x: 760, h: 500 }, { x: 975, h: 520 }, { x: 865, h: 560 }];
+    for (var i = 0; i < order.length; i++) {
+      var legend = window.NLR.legendById(order[i]);
+      if (legend) cardHero(ctx, legend, spots[i].x, 612, spots[i].h);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = '#ffd026';
+    ctx.font = '700 104px Fredoka, sans-serif';
+    ctx.fillText('Naija', 78, 150);
+    ctx.fillText('Legends', 78, 252);
+    ctx.fillText('Rush', 78, 354);
+    ctx.shadowColor = 'transparent';
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText("Run Lagos as Nigeria's legends", 80, 446);
+    ctx.fillStyle = '#ffd026';
+    roundRect(ctx, 78, 492, 372, 62, 31);
+    ctx.fill();
+    ctx.fillStyle = '#1e1b08';
+    ctx.font = '800 26px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('Play free in your browser', 108, 524);
     return canvas;
   }
 
@@ -888,6 +1041,7 @@
     portrait: portrait,
     hero: hero,
     shareCard: shareCard,
+    linkCard: linkCard,
     known: { silhouettes: SILHOUETTES, headwear: HEADWEAR }
   };
 })();

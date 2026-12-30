@@ -9,7 +9,16 @@
     <meta name="description" content="Naija Legends Rush — a Lagos endless runner starring Nigerian historical legends.">
     <meta property="og:title" content="Naija Legends Rush">
     <meta property="og:description" content="A Lagos endless runner starring Nigerian historical legends.">
-    <meta property="og:image" content="icons/icon-512.png">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://naija-legends-rush.vercel.app/">
+    <meta property="og:image" content="https://naija-legends-rush.vercel.app/icons/share.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Five Nigerian legends lined up beside the title Naija Legends Rush">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Naija Legends Rush">
+    <meta name="twitter:description" content="A Lagos endless runner starring Nigerian historical legends.">
+    <meta name="twitter:image" content="https://naija-legends-rush.vercel.app/icons/share.png">
     <title>Naija Legends Rush</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -101,11 +110,18 @@
                 <div class="pill coin-pill"><i class="cowrie"></i><b id="select-coins" class="tabular">0</b></div>
             </div>
             <div class="flex-gap"></div>
-            <div class="dock">
-                <p id="preview-name" class="font-display preview-name"></p>
-                <p id="preview-rule" class="fine"></p>
+            <div class="dock legend-dock">
+                <div class="legend-head">
+                    <p id="preview-name" class="font-display preview-name"></p>
+                    <p id="preview-title" class="legend-title"></p>
+                </div>
+                <div class="legend-traits">
+                    <div class="trait"><span class="trait-tag">Power</span><b id="preview-power"></b><span id="preview-power-desc"></span></div>
+                    <div class="trait"><span class="trait-tag gold">Ultimate</span><b id="preview-ult"></b><span id="preview-ult-desc"></span></div>
+                </div>
+                <p id="preview-rule" class="lock-note hidden"></p>
                 <button id="btn-preview-play" class="btn-play font-display" type="button">Play</button>
-                <div id="legend-list" class="carousel scrollable"></div>
+                <div id="legend-list" class="legend-strip"></div>
             </div>
         </section>
 
@@ -183,7 +199,11 @@
         <section id="screen-share" class="overlay hidden">
             <div class="sheet card scrollable">
                 <h2 class="font-display">Share card</h2>
-                <img id="share-img" alt="Score card" width="320" height="320">
+                <div class="row share-formats">
+                    <button id="btn-share-square" class="btn-ghost small on" type="button">Square post</button>
+                    <button id="btn-share-story" class="btn-ghost small" type="button">Story</button>
+                </div>
+                <img id="share-img" alt="Score card">
                 <p id="share-line" class="share-line"></p>
                 <button id="btn-share-go" class="btn-gold font-display" type="button">Share</button>
                 <button id="btn-share-save" class="btn-ghost" type="button">Save image</button>
