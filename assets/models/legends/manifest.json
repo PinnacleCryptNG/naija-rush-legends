@@ -1,0 +1,9 @@
+{
+  "legends": {
+    "macaulay": { "model": "macaulay.glb", "animations": "moremi.glb", "yaw": 180, "height": 1.9 },
+    "moremi": { "model": "moremi.glb", "yaw": 180, "height": 1.9 },
+    "amina": { "model": "amina.glb", "animations": "moremi.glb", "yaw": 180, "height": 1.95 },
+    "funmilayo": { "model": "funmilayo.glb", "animations": "moremi.glb", "yaw": 180, "height": 1.85 },
+    "jaja": { "model": "jaja.glb", "animations": "moremi.glb", "yaw": 180, "height": 2.0, "glow": 0.6 }
+  }
+}

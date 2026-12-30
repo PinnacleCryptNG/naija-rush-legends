@@ -52,9 +52,16 @@ Settings has three Tone.js stations: Lagos Hype (114), Highlife Classics (104), 
 
 ## Ads
 
-Overhead gantries face the camera and span the road. Their posts sit out at the kerbs, and the board is above the buses, so it does not cover a keke, a coin, or the runner. The first board is textured only after `ads/ads.json` has loaded. The image is applied to the gantry mesh named `ad_face`. Each slot is `{id, image, link, alt, weight, startDate, endDate, format}` where format is `billboard-16x9` or `banner-4x1`. Dates are `YYYY-MM-DD` in the Africa/Lagos calendar. An empty image shows the built-in “Your brand here” card.
+There are two kinds of ad board, eight on the road in all, one every 40m.
 
-A billboard that stays on screen for more than a second counts one impression. A tap counts a tap and opens `link` when it is set. The counters live on `window.NLR.ads.stats`. Later, send them with `NLR.ads.flush('https://your.endpoint/ads')`, which POSTs the JSON. `NLR.ads.flush()` with no argument just returns a copy.
+- **Overhead gantry** (`banner-4x1`): spans the road, 11.6m wide by 2.9m tall. Artwork at 2048 x 512.
+- **Roadside board** (`billboard-16x9`): on a column at the kerb, alternating sides, 8m by 4.5m, turned toward the road. Artwork at 1280 x 720.
+
+The ad panels are unlit: no shading, no fog, no tone mapping, so artwork shows as supplied in every biome, night included. Artwork of any shape is scaled to cover the board and cropped, never stretched. Images from another site need CORS headers; images in `ads/` always work.
+
+Each slot in `ads/ads.json` is `{id, image, link, alt, weight, startDate, endDate, format}`. Dates are `YYYY-MM-DD` in the Africa/Lagos calendar. An empty image shows the built-in “Your brand here” card.
+
+A board counts one impression once it has been in readable range (6m to 70m ahead) for a second during a run. A tap counts a tap and opens `link` when it is set. The counters live on `window.NLR.ads.stats`. Later, send them with `NLR.ads.flush('https://your.endpoint/ads')`, which POSTs the JSON. `NLR.ads.flush()` with no argument just returns a copy.
 
 ## Deploy on GitHub Pages
 

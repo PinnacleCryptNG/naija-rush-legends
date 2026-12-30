@@ -19,6 +19,15 @@
   var roads = [];
   var buildings = [];
   var gantries = [];
+  var roadsides = [];
+  var customLegends = {};
+  var adTexCache = {};
+  var AD_SIZES = { 'banner-4x1': [2048, 512], 'billboard-16x9': [1280, 720] };
+  var AD_FIRST = 60;
+  var AD_GAP = 80;
+  var AD_SEE = 170;
+  var GANTRY_SX = 1.45;
+  var GANTRY_SY = 1.1;
   var traffic = [];
   var rigs = {};
   var adFaces = [];
@@ -31,7 +40,7 @@
   var renderScale = 1;
   var lastScroll = 0;
   var skyColor = null;
-  var brandTex = null;
+  var brandTex = {};
   var lampTex = null;
   var ankaraTex = null;
   var props = [];
@@ -192,7 +201,109 @@
     }
   }
 
+  /* Which of the four moves a clip is, from whatever the exporter called it. */
+  function clipRole(name) {
+    var n = (name || '').toLowerCase();
+    if (/slide|roll|crouch|dive|duck/.test(n)) return 'Slide';
+    if (/jump|leap|hop/.test(n)) return 'Jump';
+    if (/run|sprint|jog/.test(n)) return 'Run';
+    if (/idle|stand|breath|rest/.test(n)) return 'Idle';
+    return '';
+  }
+
+  /* Keep a clip on the spot: the game moves the runner, the clip only moves the limbs. */
+  function inPlace(clip) {
+    for (var i = 0; i < clip.tracks.length; i++) {
+      var track = clip.tracks[i];
+      if (!/\.position$/.test(track.name)) continue;
+      var v = track.values;
+      for (var k = 3; k < v.length; k += 3) {
+        v[k] = v[0];
+        v[k + 2] = v[2];
+      }
+    }
+    return clip;
+  }
+
+  /* A legend with its own model (see assets/models/legends/README.md). Any size and
+     any facing comes in; it leaves standing on the road, centred, at the asked height. */
+  function makeCustomRig(id, pack) {
+    var cfg = pack.cfg || {};
+    var model = pack.scene;
+    var holder = new THREE.Group();
+    var pose = new THREE.Group();
+    model.traverse(function (obj) {
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      if (obj.isSkinnedMesh) obj.frustumCulled = false;
+      /* The camera sees the runner's back, away from the sun: let the costume
+         glow a little with its own colours so it never reads as a silhouette. */
+      var mat = obj.material;
+      if (mat && mat.map && mat.emissive && !mat.emissiveMap) {
+        mat.emissive.set(0xffffff);
+        mat.emissiveMap = mat.map;
+        mat.emissiveIntensity = cfg.glow === undefined ? 0.3 : cfg.glow;
+        mat.needsUpdate = true;
+      }
+    });
+    model.rotation.y = (cfg.yaw || 0) * Math.PI / 180;
+    model.updateMatrixWorld(true);
+    var box = new THREE.Box3().setFromObject(model);
+    var tall = box.max.y - box.min.y;
+    var fit = cfg.scale || (tall > 0 ? (cfg.height || 1.8) / tall : 1);
+    model.scale.multiplyScalar(fit);
+    model.updateMatrixWorld(true);
+    box.setFromObject(model);
+    model.position.x -= (box.min.x + box.max.x) / 2;
+    model.position.z -= (box.min.z + box.max.z) / 2;
+    model.position.y -= box.min.y - (cfg.lift || 0);
+    pose.add(model);
+    holder.add(pose);
+
+    var mixer = new THREE.AnimationMixer(model);
+    var found = {};
+    var own = pack.animations || [];
+    var i;
+    for (i = 0; i < own.length; i++) {
+      var role = clipRole(own[i].name);
+      if (role && !found[role]) found[role] = own[i];
+    }
+    if (own.length === 1 && !clipRole(own[0].name)) found.Run = own[0];
+    /* Clips borrowed from another legend on the same skeleton: turns only, so the
+       borrower keeps its own proportions. */
+    var lent = pack.borrowed || [];
+    for (i = 0; i < lent.length; i++) {
+      var lentRole = clipRole(lent[i].name);
+      if (!lentRole || found[lentRole]) continue;
+      var copy = lent[i].clone();
+      copy.tracks = copy.tracks.filter(function (track) { return /\.quaternion$/.test(track.name); });
+      found[lentRole] = copy;
+    }
+    for (var key in pack.clips) found[key] = pack.clips[key];
+    var actions = {};
+    for (var name in found) {
+      var action = mixer.clipAction(inPlace(found[name]));
+      if (name === 'Jump' || name === 'Slide') {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+      }
+      actions[name] = action;
+    }
+    var first = actions.Idle ? 'Idle' : '';
+    if (first) actions.Idle.play();
+    var scales = { macaulay: 1, moremi: 0.9, funmilayo: 0.88, amina: 1.06, jaja: 1.14 };
+    holder.scale.setScalar(cfg.height ? 1 : (scales[id] || 1));
+    holder.visible = false;
+    scene.add(holder);
+    rigs[id] = { root: holder, mixer: mixer, actions: actions, current: first, rootBone: null, bind: new THREE.Vector3(), custom: true, pose: pose };
+  }
+
   function makeRig(id) {
+    if (customLegends[id]) {
+      makeCustomRig(id, customLegends[id]);
+      return;
+    }
     var root = cloneSkinned(templates.macaulay_rigged);
     dress(root, id);
     var mixer = new THREE.AnimationMixer(root);
@@ -314,11 +425,10 @@
           obj.castShadow = key !== 'road_tile_3lane';
           obj.receiveShadow = true;
           if (obj.name === 'ad_face') {
-            obj.material = obj.material.clone();
-            obj.material.side = THREE.DoubleSide;
-            obj.material.map = brandTex;
-            obj.material.color.setHex(0xffffff);
-            group.userData.face = obj;
+            /* The model's own panel becomes a bright surround. The ad itself is a
+               separate unlit 4:1 panel in front of it, so it reads at any hour. */
+            obj.material = new THREE.MeshBasicMaterial({ color: 0xffd026, side: THREE.DoubleSide, toneMapped: false });
+            obj.castShadow = false;
           }
         }
       });
@@ -368,9 +478,27 @@
     poolFrom('pothole', 4);
     poolFrom('bridge', 3);
     poolFrom('billboard_gantry', 4, function (g) {
-      g.scale.set(1.45, 0.42, 1);
-      if (g.userData.face) adFaces.push(g.userData.face);
+      /* Model panel is 8 x 3.2 at y 5.8-9. Scaled, the 4:1 ad is 11.6m x 2.9m. */
+      g.scale.set(GANTRY_SX, GANTRY_SY, 1);
+      var face = adPanel(8, 2.9 / GANTRY_SY, 'banner-4x1');
+      face.position.set(0, 7.4, 0.26);
+      g.add(face);
+      g.userData.face = face;
+      g.userData.format = 'banner-4x1';
+      adFaces.push(face);
     });
+    for (var r = 0; r < 4; r++) {
+      var stand = makeRoadsideBoard(r % 2 ? 1 : -1);
+      stand.visible = false;
+      scene.add(stand);
+      stand.userData.home = AD_FIRST + AD_GAP / 2 + r * AD_GAP;
+      stand.userData.origin = stand.userData.home;
+      stand.userData.seen = 0;
+      stand.userData.counted = false;
+      stand.userData.ad = { id: 'placeholder', alt: 'Your brand here', link: '' };
+      roadsides.push(stand);
+      adFaces.push(stand.userData.face);
+    }
     poolFrom('building_shopfront', 4);
     poolFrom('building_kiosk', 4);
     poolFrom('building_apartment', 3);
@@ -394,7 +522,7 @@
     }
     for (i = 0; i < pools.billboard_gantry.length; i++) {
       var board = pools.billboard_gantry[i];
-      board.userData.home = 18 + i * 28;
+      board.userData.home = AD_FIRST + i * AD_GAP;
       board.userData.origin = board.userData.home;
       board.userData.seen = 0;
       board.userData.counted = false;
@@ -423,36 +551,183 @@
   }
 
   function assignAds() {
-    for (var i = 0; i < gantries.length; i++) applyAd(gantries[i]);
+    var i;
+    for (i = 0; i < gantries.length; i++) applyAd(gantries[i]);
+    for (i = 0; i < roadsides.length; i++) applyAd(roadsides[i]);
+  }
+
+  /* Sharp at a distance and at a slant: mipmaps plus the best anisotropy on offer. */
+  function crisp(tex) {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 4;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function drawPlaceholder(ctx, w, h) {
+    var wide = w / h > 3;
+    var pad = Math.round(h * 0.07);
+    ctx.fillStyle = '#ffd026';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#06301f';
+    ctx.fillRect(pad, pad, w - pad * 2, h - pad * 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var headline = 'YOUR BRAND HERE';
+    var size = wide ? h * 0.46 : h * 0.2;
+    ctx.font = '700 ' + Math.round(size) + 'px Fredoka, "Plus Jakarta Sans", sans-serif';
+    var room = w - pad * 6;
+    var measured = ctx.measureText(headline).width;
+    if (measured > room) {
+      size = size * room / measured;
+      ctx.font = '700 ' + Math.round(size) + 'px Fredoka, "Plus Jakarta Sans", sans-serif';
+    }
+    ctx.fillStyle = '#ffd026';
+    ctx.fillText(headline, w / 2, wide ? h * 0.44 : h * 0.42);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 ' + Math.round(wide ? h * 0.15 : h * 0.085) + 'px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('ADVERTISE ON NAIJA LEGENDS RUSH', w / 2, wide ? h * 0.78 : h * 0.62);
+  }
+
+  function placeholderTex(format) {
+    if (brandTex[format]) return brandTex[format];
+    var size = AD_SIZES[format] || AD_SIZES['billboard-16x9'];
+    var tex = crisp(sheetTex(size[0], size[1], drawPlaceholder));
+    brandTex[format] = tex;
+    /* Redraw once the game fonts are in, so the first board is not in a fallback face. */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        var canvas = tex.image;
+        drawPlaceholder(canvas.getContext('2d'), canvas.width, canvas.height);
+        tex.needsUpdate = true;
+      });
+    }
+    return tex;
+  }
+
+  /* An unlit panel: no shading, no fog, no tone mapping. The artwork shows as supplied. */
+  function adPanel(w, h, format) {
+    var mat = new THREE.MeshBasicMaterial({ map: placeholderTex(format), toneMapped: false, fog: false });
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.name = 'ad_panel';
+    return mesh;
+  }
+
+  /* A 16:9 board on a single column, leaning over the kerb and turned to the road. */
+  function makeRoadsideBoard(side) {
+    var g = new THREE.Group();
+    var steel = new THREE.MeshStandardMaterial({ color: 0x2b3440, roughness: 0.6, metalness: 0.5 });
+    var dark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.8 });
+    var W = 8;
+    var H = 4.5;
+    var base = 6.3;
+    var column = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, base + H * 0.6, 14), steel);
+    column.position.set(0, (base + H * 0.6) / 2, -0.45);
+    column.castShadow = tier !== 'low';
+    g.add(column);
+    var foot = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.5, 1.3), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 }));
+    foot.position.set(0, 0.25, -0.45);
+    g.add(foot);
+    var head = new THREE.Group();
+    head.position.set(-side * 1.7, base + H / 2, 0);
+    head.rotation.y = -side * 0.3;
+    var frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, H + 0.5, 0.36), dark);
+    frame.position.z = -0.2;
+    frame.castShadow = tier !== 'low';
+    head.add(frame);
+    var trim = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.22, H + 0.22), new THREE.MeshBasicMaterial({ color: 0xffd026, toneMapped: false }));
+    trim.position.z = -0.015;
+    head.add(trim);
+    var face = adPanel(W, H, 'billboard-16x9');
+    head.add(face);
+    var walk = new THREE.Mesh(new THREE.BoxGeometry(W + 0.5, 0.1, 0.8), steel);
+    walk.position.set(0, -H / 2 - 0.3, 0.3);
+    head.add(walk);
+    for (var i = 0; i < 4; i++) {
+      var arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.1), steel);
+      arm.position.set(-W / 2 + 1 + i * (W - 2) / 3, H / 2 + 0.3, 0.4);
+      head.add(arm);
+      var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.2), new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false }));
+      lamp.position.set(arm.position.x, H / 2 + 0.26, 0.95);
+      head.add(lamp);
+    }
+    g.add(head);
+    g.userData.face = face;
+    g.userData.side = side;
+    g.userData.format = 'billboard-16x9';
+    return g;
+  }
+
+  /* Fit any artwork to the board without stretching it: scale to cover, crop the rest. */
+  function coverTex(img, format) {
+    var size = AD_SIZES[format] || AD_SIZES['billboard-16x9'];
+    return crisp(sheetTex(size[0], size[1], function (ctx, w, h) {
+      var scale = Math.max(w / img.width, h / img.height);
+      var dw = img.width * scale;
+      var dh = img.height * scale;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }));
   }
 
   function applyAd(board) {
-    var slot = window.NLR.ads ? window.NLR.ads.pick(iFormat(board)) : null;
-    board.userData.ad = slot || { id: 'placeholder', alt: 'Your brand here', link: '' };
+    var format = board.userData.format || 'billboard-16x9';
+    var slot = window.NLR.ads ? window.NLR.ads.pick(format) : null;
+    var ad = slot || { id: 'placeholder', alt: 'Your brand here', link: '' };
+    board.userData.ad = ad;
     board.userData.seen = 0;
     board.userData.counted = false;
     var face = board.userData.face;
     if (!face) return;
-    var image = board.userData.ad.image;
-    if (!image) {
-      face.material.map = brandTex;
+    if (!ad.image) {
+      face.material.map = placeholderTex(format);
+      face.material.needsUpdate = true;
+      return;
+    }
+    var cached = adTexCache[format + '|' + ad.image];
+    if (cached) {
+      face.material.map = cached;
       face.material.needsUpdate = true;
       return;
     }
     var img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = function () {
-      var tex = new THREE.Texture(img);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.flipY = false;
-      tex.needsUpdate = true;
+      var tex;
+      try {
+        tex = coverTex(img, format);
+      } catch (err) {
+        return;
+      }
+      adTexCache[format + '|' + ad.image] = tex;
+      if (board.userData.ad !== ad) return;
       face.material.map = tex;
       face.material.needsUpdate = true;
     };
-    img.src = image;
+    img.onerror = function () {
+      face.material.map = placeholderTex(format);
+      face.material.needsUpdate = true;
+    };
+    img.src = ad.image;
   }
 
-  function iFormat() {
-    return 'billboard-16x9';
+  function placeAdUnit(board, scroll) {
+    var span = AD_GAP * 4;
+    var gz = -board.userData.home + scroll;
+    var wrapped = false;
+    while (gz > 14) {
+      board.userData.home += span;
+      gz -= span;
+      wrapped = true;
+    }
+    board.userData.z = -gz;
+    board.visible = -gz < AD_SEE;
+    if (wrapped) applyAd(board);
+    return gz;
   }
 
   function take(kind) {
@@ -496,6 +771,11 @@
       gantries[i].userData.home = gantries[i].userData.origin;
       gantries[i].userData.seen = 0;
       gantries[i].userData.counted = false;
+    }
+    for (i = 0; i < roadsides.length; i++) {
+      roadsides[i].userData.home = roadsides[i].userData.origin;
+      roadsides[i].userData.seen = 0;
+      roadsides[i].userData.counted = false;
     }
   }
 
@@ -657,19 +937,11 @@
     }
     for (i = 0; i < gantries.length; i++) {
       var board = gantries[i];
-      var gz = -board.userData.home + scroll;
-      var wrapped = false;
-      if (gz > 12) {
-        board.userData.home += 28 * gantries.length;
-        gz -= 28 * gantries.length;
-        wrapped = true;
-      }
-      board.userData.z = -gz;
-      var ahead = board.userData.z;
-      board.visible = ahead > 22 && ahead < 90 && gz < 6;
-      board.position.set(0, 5.4, gz);
-      if (wrapped) applyAd(board);
-      if (night) board.userData.seen = board.userData.seen || 0;
+      board.position.set(0, 0, placeAdUnit(board, scroll));
+    }
+    for (i = 0; i < roadsides.length; i++) {
+      var stand = roadsides[i];
+      stand.position.set(stand.userData.side * 8.3, 0, placeAdUnit(stand, scroll));
     }
   }
 
@@ -721,6 +993,30 @@
       else name = 'Run';
     }
     if (snap.reduceMotion) name = 'Idle';
+    if (rig.custom) {
+      /* A model with no clip for a move still shows it: a bounce to run, a squash to slide. */
+      var t = snap.time || 0;
+      var pose = rig.pose;
+      pose.position.y = 0;
+      pose.rotation.set(0, 0, 0);
+      pose.scale.set(1, 1, 1);
+      if (name === 'Slide' && !rig.actions.Slide) {
+        pose.scale.y = 0.5;
+        pose.rotation.x = 0.3;
+      } else if (name !== 'Idle' && !rig.actions.Run) {
+        pose.position.y = Math.abs(Math.sin(t * 11)) * 0.1;
+        pose.rotation.z = Math.sin(t * 11) * 0.06;
+        pose.rotation.x = -0.14;
+      }
+      if (!rig.actions[name]) {
+        if (name !== 'Idle' && rig.actions.Run) name = 'Run';
+        else if (rig.actions.Idle) name = 'Idle';
+        else if (name === 'Idle') {
+          /* No idle clip: hold the current frame while standing. */
+          return;
+        }
+      }
+    }
     playClip(rig, name);
     rig.mixer.update(snap.reduceMotion ? 0 : 0.016);
     if (rig.rootBone) rig.rootBone.position.copy(rig.bind);
@@ -846,10 +1142,12 @@
     sun.target.updateMatrixWorld();
 
     if (window.NLR.ads) {
-      for (i = 0; i < gantries.length; i++) {
-        var board = gantries[i];
+      var units = gantries.concat(roadsides);
+      for (i = 0; i < units.length; i++) {
+        var board = units[i];
         var ahead = board.userData.z;
-        if (board.visible && ahead > 2 && ahead < 26) {
+        /* Counted while the artwork is large enough on screen to be read. */
+        if (snap.phase === 'play' && board.visible && ahead > 6 && ahead < 70) {
           board.userData.seen += step;
           if (!board.userData.counted && board.userData.seen > 1) {
             board.userData.counted = true;
@@ -901,7 +1199,7 @@
     var loader = new window.GLTFLoader();
     var files = ['danfo', 'keke', 'okada', 'billboard_gantry', 'building_shopfront', 'building_kiosk', 'building_apartment', 'road_tile_3lane', 'macaulay_rigged'];
     var done = 0;
-    return Promise.all(files.map(function (id) {
+    return Promise.all([loadLegendPacks(loader)].concat(files.map(function (id) {
       return new Promise(function (resolve) {
         loader.load('assets/models/' + id + '.glb', function (gltf) {
           templates[id] = gltf.scene;
@@ -915,7 +1213,44 @@
           resolve();
         });
       });
-    }));
+    })));
+  }
+
+  function loadGlb(loader, url) {
+    return new Promise(function (resolve) {
+      loader.load(url, resolve, undefined, function () { resolve(null); });
+    });
+  }
+
+  /* Legends listed in assets/models/legends/manifest.json get their own model.
+     A missing manifest, a bad entry or a failed download leaves the stand-in in place. */
+  function loadLegendPacks(loader) {
+    var dir = 'assets/models/legends/';
+    return fetch(dir + 'manifest.json', { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res.json() : {};
+    }).then(function (data) {
+      var list = (data && data.legends) || {};
+      return Promise.all(Object.keys(list).map(function (id) {
+        var cfg = list[id] || {};
+        if (!cfg.model) return null;
+        var clipFiles = cfg.clips || {};
+        var roles = Object.keys(clipFiles);
+        var lender = cfg.animations ? loadGlb(loader, dir + cfg.animations) : Promise.resolve(null);
+        return Promise.all([loadGlb(loader, dir + cfg.model), lender].concat(roles.map(function (role) {
+          return loadGlb(loader, dir + clipFiles[role]);
+        }))).then(function (parts) {
+          if (!parts[0]) return;
+          var borrowed = (parts[1] && parts[1].animations) || [];
+          parts.splice(1, 1);
+          var clips = {};
+          for (var i = 0; i < roles.length; i++) {
+            var extra = parts[i + 1];
+            if (extra && extra.animations && extra.animations[0]) clips[roles[i]] = extra.animations[0];
+          }
+          customLegends[id] = { scene: parts[0].scene, animations: parts[0].animations || [], clips: clips, borrowed: borrowed, cfg: cfg };
+        });
+      }));
+    }).catch(function () {});
   }
 
   function makeToken(kind) {
@@ -1005,19 +1340,6 @@
     scene.add(sun);
     scene.add(sun.target);
 
-    brandTex = sheetTex(512, 256, function (ctx, w, h) {
-      ctx.fillStyle = '#0b3d2a';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#ffd026';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
-      ctx.fillStyle = '#ffd026';
-      ctx.font = '700 48px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('YOUR BRAND HERE', w / 2, h / 2);
-    });
-    brandTex.flipY = false;
     ankaraTex = sheetTex(128, 128, function (ctx, w, h) {
       ctx.fillStyle = '#0f766e';
       ctx.fillRect(0, 0, w, h);
