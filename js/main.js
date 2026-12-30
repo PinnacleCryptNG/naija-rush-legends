@@ -26,6 +26,54 @@
     }
   }
 
+  /* One chip per running power-up: its icon, and a bar that drains with it. */
+  var BUFFS = [
+    { key: 'magnetT', full: 8, color: '#ff4d4d', svg: '<path d="M5 3v8a7 7 0 0 0 14 0V3h-4.5v8a2.5 2.5 0 0 1-5 0V3z" fill="#fff"/><path d="M5 3h4.5v3H5zM14.5 3H19v3h-4.5z" fill="#1f2937"/>' },
+    { key: 'doubleT', full: 8, color: '#a855f7', svg: '<text x="12" y="17" text-anchor="middle" font-size="13" font-weight="900" font-family="Fredoka,sans-serif" fill="#fff">2×</text>' },
+    { key: 'springT', full: 8, color: '#ff9a2e', svg: '<path d="M4 6h16v3H4z" fill="#fff"/><path d="M7 11l10 2-10 2 10 2-10 2" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' },
+    { key: 'gliderT', full: 8, color: '#22b8f0', svg: '<path d="M12 2l7 7-7 10-7-10z" fill="#fff"/><path d="M12 2v17M5 9h14" stroke="#0c4a6e" stroke-width="1.2"/><path d="M12 19l2 3" stroke="#fff" stroke-width="1.6"/>' },
+    { key: 'shieldOn', full: 0, color: '#22c55e', svg: '<path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z" fill="#fff"/><path d="M12 5v14" stroke="#15803d" stroke-width="3"/>' }
+  ];
+  var buffEls = null;
+
+  function paintBuffs(snap) {
+    var i;
+    if (!buffEls) {
+      buffEls = [];
+      var host = $('buffs');
+      for (i = 0; i < BUFFS.length; i++) {
+        var chip = document.createElement('div');
+        chip.className = 'buff hidden';
+        chip.style.setProperty('--c', BUFFS[i].color);
+        chip.innerHTML = '<span class="buff-ico"><svg viewBox="0 0 24 24">' + BUFFS[i].svg + '</svg></span><span class="buff-bar"><b></b></span>';
+        host.appendChild(chip);
+        buffEls.push({ chip: chip, bar: chip.querySelector('b'), on: false, width: -1 });
+      }
+    }
+    for (i = 0; i < BUFFS.length; i++) {
+      var value = snap[BUFFS[i].key];
+      var on = BUFFS[i].full ? value > 0 : !!value;
+      var el = buffEls[i];
+      if (on !== el.on) {
+        el.on = on;
+        el.chip.classList.toggle('hidden', !on);
+      }
+      if (!on) continue;
+      var width = BUFFS[i].full ? Math.round(Math.min(1, value / BUFFS[i].full) * 50) * 2 : 100;
+      if (width !== el.width) {
+        el.width = width;
+        el.bar.style.width = width + '%';
+        el.chip.classList.toggle('ending', BUFFS[i].full > 0 && value < 2);
+      }
+    }
+  }
+
+  function pop(el) {
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+  }
+
   function showToast(text) {
     var toast = $('toast');
     toast.textContent = text;
@@ -153,7 +201,7 @@
       copy.querySelector('p').textContent = item.desc;
       var button = document.createElement('button');
       button.type = 'button';
-      button.textContent = item.label === 'Max' ? 'Max' : item.label + ' 🐚';
+      button.textContent = item.label === 'Max' ? 'Max' : item.label + ' cowries';
       button.disabled = item.label === 'Max';
       button.addEventListener('click', function () {
         if (window.NLR.game.buy(item.id)) renderShop();
@@ -433,21 +481,14 @@
           var score = format(snap.score);
           if ($('hud-score').textContent !== score) $('hud-score').textContent = score;
           var coins = format(snap.coinsRun);
-          if ($('hud-coins').textContent !== coins) $('hud-coins').textContent = coins;
-          $('hud-mult').textContent = (Math.round(snap.mult * 10) / 10) + 'x';
-          var buff = $('buff');
-          var icon = '';
-          var frac = 0;
-          if (snap.gliderT > 0) { icon = '🪁'; frac = snap.gliderT / 8; }
-          else if (snap.magnetT > 0) { icon = '🧲'; frac = snap.magnetT / 8; }
-          else if (snap.doubleT > 0) { icon = '2×'; frac = snap.doubleT / 8; }
-          else if (snap.springT > 0) { icon = '👟'; frac = snap.springT / 8; }
-          else if (snap.shieldOn) { icon = '🟢'; frac = 1; }
-          if (icon) {
-            buff.classList.remove('hidden');
-            $('buff-icon').textContent = icon;
-            $('buff-ring').style.setProperty('--p', String(Math.round(frac * 100)));
-          } else buff.classList.add('hidden');
+          if ($('hud-coins').textContent !== coins) {
+            $('hud-coins').textContent = coins;
+            pop($('hud-coin-pill'));
+          }
+          var hot = snap.doubleT > 0;
+          $('hud-mult').textContent = 'x' + (Math.round(snap.mult * (hot ? 2 : 1) * 10) / 10);
+          $('hud-mult-pill').classList.toggle('hot', hot);
+          paintBuffs(snap);
           var meter = $('ult-meter');
           var width = snap.ultT > 0 ? Math.max(0, snap.ultT / 6) : (snap.ultMeter || 0);
           meter.style.width = Math.round(width * 100) + '%';

@@ -49,6 +49,12 @@
   var tier = 'high';
   var coinTex = null;
   var badgeTex = null;
+  var shieldTex = null;
+  var kiteTex = null;
+  var riceTex = null;
+  var beamTex = null;
+  var poolTex = null;
+  var rings = [];
   var LANE = 3.4;
   var TILE = 16;
 
@@ -422,7 +428,7 @@
       var group = templates[key].clone(true);
       group.traverse(function (obj) {
         if (obj.isMesh) {
-          obj.castShadow = key !== 'road_tile_3lane';
+          obj.castShadow = key !== 'road_tile_3lane' && !obj.userData.fx;
           obj.receiveShadow = true;
           if (obj.name === 'ad_face') {
             /* The model's own panel becomes a bright surround. The ad itself is a
@@ -840,13 +846,32 @@
     mesh.add(glow);
   }
 
-  function sparkAt(x, y, z) {
+  var FX_TINT = { pmagnet: 0xff3b3b, pshield: 0x34d399, pdouble: 0xc084fc, pspring: 0xffa53b, pglider: 0x38d0ff };
+  var sparkSeed = 0;
+
+  function sparkAt(x, y, z, tint) {
     for (var i = 0; i < sparks.length; i++) {
       if (sparks[i].userData.life > 0) continue;
+      sparkSeed = (sparkSeed + 1) % 97;
+      var ang = sparkSeed * 2.399;
       sparks[i].visible = true;
-      sparks[i].position.set(x + ((i % 3) - 1) * 0.15, y, z);
-      sparks[i].userData.life = 0.32;
-      sparks[i].userData.vx = (i % 5 - 2) * 1.1;
+      sparks[i].material.color.setHex(tint || 0xffd026);
+      sparks[i].position.set(x, y, z);
+      sparks[i].userData.life = 0.45;
+      sparks[i].userData.vx = Math.cos(ang) * (2.2 + (sparkSeed % 5) * 0.5);
+      sparks[i].userData.vy = 2.5 + Math.sin(ang) * 2.4;
+      sparks[i].userData.vz = Math.sin(ang * 1.7) * 1.5;
+      return;
+    }
+  }
+
+  function ringAt(x, y, z, tint) {
+    for (var i = 0; i < rings.length; i++) {
+      if (rings[i].userData.life > 0) continue;
+      rings[i].visible = true;
+      rings[i].material.color.setHex(tint);
+      rings[i].position.set(x, y, z);
+      rings[i].userData.life = 0.4;
       return;
     }
   }
@@ -1071,10 +1096,12 @@
       var token = take(pick.kind);
       if (!token) continue;
       token.visible = true;
-      var bob = snap.reduceMotion ? 0 : Math.sin((snap.time || 0) * 4 + pick.z) * 0.28;
-      token.position.set((pick.lane - 1) * LANE, 1.35 + bob, -pick.z);
-      token.rotation.y += step * 2.4;
-      token.scale.setScalar(1.65);
+      var clock = snap.time || 0;
+      var bob = snap.reduceMotion ? 0 : Math.sin(clock * 3.2 + pick.z * 0.6) * 0.13;
+      token.position.set((pick.lane - 1) * LANE, 1.3 + bob, -pick.z);
+      /* Turn by the clock and the distance, so a line of cowries ripples. */
+      token.rotation.y = clock * token.userData.spin + pick.z * 0.4;
+      token.scale.setScalar(token.userData.size * (pick.z < 4 ? 0.7 + pick.z * 0.075 : 1));
     }
     hideRest();
 
@@ -1127,15 +1154,35 @@
     }
     var evs = snap.events || [];
     for (i = 0; i < evs.length; i++) {
-      if (evs[i].type === 'coin' || evs[i].type === 'jollof') sparkAt((evs[i].lane - 1) * LANE, 1.2, -evs[i].z);
+      var ev = evs[i];
+      if (ev.type !== 'coin' && ev.type !== 'jollof' && ev.type !== 'power') continue;
+      var tint = ev.type === 'coin' ? 0xffd026 : (FX_TINT[ev.kind] || 0xff8a1f);
+      var ex = (ev.lane - 1) * LANE;
+      var burstN = ev.type === 'coin' ? 4 : 10;
+      for (var bn = 0; bn < burstN; bn++) sparkAt(ex, 1.3, -ev.z, tint);
+      if (ev.type !== 'coin') ringAt(ex, 1.3, -ev.z, tint);
     }
     if (evs.length) evs.length = 0;
     for (i = 0; i < sparks.length; i++) {
       if (sparks[i].userData.life <= 0) continue;
       sparks[i].userData.life -= step;
-      sparks[i].position.y += step * 1.4;
+      sparks[i].userData.vy -= step * 9;
+      sparks[i].position.y += sparks[i].userData.vy * step;
       sparks[i].position.x += sparks[i].userData.vx * step;
+      sparks[i].position.z += (sparks[i].userData.vz + (snap.speed || 0) * 0.6) * step;
+      sparks[i].scale.setScalar(Math.max(0.2, sparks[i].userData.life / 0.45));
       if (sparks[i].userData.life <= 0) sparks[i].visible = false;
+    }
+    for (i = 0; i < rings.length; i++) {
+      var ring = rings[i];
+      if (ring.userData.life <= 0) continue;
+      ring.userData.life -= step;
+      var age = 1 - Math.max(0, ring.userData.life) / 0.4;
+      ring.scale.setScalar(0.5 + age * 1.9);
+      ring.material.opacity = 0.7 * (1 - age);
+      ring.position.z += (snap.speed || 0) * 0.6 * step;
+      ring.quaternion.copy(camera.quaternion);
+      if (ring.userData.life <= 0) ring.visible = false;
     }
     sun.position.set(camera.position.x - 12, 18, camera.position.z + 6);
     sun.target.position.set(focusX, 0, -8);
@@ -1253,31 +1300,195 @@
     }).catch(function () {});
   }
 
-  function makeToken(kind) {
-    var mat;
-    var mesh;
-    if (kind === 'naira') {
-      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0xffd84a, metalness: 0.45, roughness: 0.22, map: coinTex, emissive: 0xffb000, emissiveIntensity: 0.85 }));
-      mesh.rotation.x = Math.PI / 2;
-    } else if (kind === 'jollof') {
-      mesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 12), new THREE.MeshStandardMaterial({ color: 0xff6a2a, roughness: 0.4, emissive: 0xff3b00, emissiveIntensity: 0.7 }));
-    } else if (kind === 'pmagnet') {
-      mesh = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.11, 8, 18, Math.PI * 1.35), new THREE.MeshStandardMaterial({ color: 0xff2d2d, metalness: 0.35, roughness: 0.3, emissive: 0xff1a1a, emissiveIntensity: 0.8 }));
-    } else if (kind === 'pshield') {
-      mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.25, emissive: 0x16a34a, emissiveIntensity: 0.85 }));
-    } else if (kind === 'pdouble') {
-      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 24), new THREE.MeshStandardMaterial({ color: 0xffe14a, metalness: 0.4, roughness: 0.25, map: badgeTex, emissive: 0xffc400, emissiveIntensity: 0.8 }));
-      mesh.rotation.x = Math.PI / 2;
-    } else if (kind === 'pspring') {
-      mesh = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.1, 8, 16), new THREE.MeshStandardMaterial({ color: 0xff8a1a, emissive: 0xff5a00, emissiveIntensity: 0.85 }));
-    } else {
-      mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0x38d0ff, emissive: 0x00b4ff, emissiveIntensity: 0.9 }));
+  /* Joins same-material parts into one mesh so a pickup costs few draw calls.
+     Each part is [geometry, x, y, z, rotX, rotY, rotZ, scaleX, scaleY, scaleZ]. */
+  function fuse(parts, material) {
+    var pos = [];
+    var nor = [];
+    var uv = [];
+    var holder = new THREE.Object3D();
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      var geo = p[0].index ? p[0].toNonIndexed() : p[0].clone();
+      holder.position.set(p[1] || 0, p[2] || 0, p[3] || 0);
+      holder.rotation.set(p[4] || 0, p[5] || 0, p[6] || 0);
+      holder.scale.set(p[7] === undefined ? 1 : p[7], p[8] === undefined ? 1 : p[8], p[9] === undefined ? 1 : p[9]);
+      holder.updateMatrix();
+      geo.applyMatrix4(holder.matrix);
+      var a = geo.attributes;
+      var j;
+      for (j = 0; j < a.position.array.length; j++) pos.push(a.position.array[j]);
+      for (j = 0; j < a.normal.array.length; j++) nor.push(a.normal.array[j]);
+      if (a.uv) for (j = 0; j < a.uv.array.length; j++) uv.push(a.uv.array[j]);
+      else for (j = 0; j < a.position.count * 2; j++) uv.push(0.5);
     }
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return new THREE.Mesh(out, material);
+  }
+
+  function gloss(color, glow, opts) {
+    var o = opts || {};
+    return new THREE.MeshStandardMaterial({
+      color: color,
+      roughness: o.rough === undefined ? 0.28 : o.rough,
+      metalness: o.metal === undefined ? 0.2 : o.metal,
+      emissive: o.emissive === undefined ? color : o.emissive,
+      emissiveIntensity: glow === undefined ? 0.4 : glow,
+      map: o.map || null,
+      side: o.side || THREE.FrontSide
+    });
+  }
+
+  /* A shaft of light and a pool of glow on the road: how a power-up says
+     "grab me" from far away, in its own colour. */
+  function addBeacon(group, color, strength) {
+    var beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.6, 2.3, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color: color, alphaMap: beamTex, transparent: true, opacity: 0.5 * strength, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+    );
+    beam.position.y = 0.38;
+    beam.userData.fx = true;
+    var pool = new THREE.Mesh(
+      new THREE.CircleGeometry(0.95, 24),
+      new THREE.MeshBasicMaterial({ color: color, alphaMap: poolTex, transparent: true, opacity: 0.85 * strength, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = -0.74;
+    pool.userData.fx = true;
+    group.add(beam);
+    group.add(pool);
+  }
+
+  function shieldShape(s) {
+    var shape = new THREE.Shape();
+    shape.moveTo(-0.36 * s, 0.4 * s);
+    shape.lineTo(0.36 * s, 0.4 * s);
+    shape.lineTo(0.36 * s, 0.02 * s);
+    shape.quadraticCurveTo(0.34 * s, -0.3 * s, 0, -0.48 * s);
+    shape.quadraticCurveTo(-0.34 * s, -0.3 * s, -0.36 * s, 0.02 * s);
+    shape.lineTo(-0.36 * s, 0.4 * s);
+    return shape;
+  }
+
+  function makeToken(kind) {
     var group = new THREE.Group();
-    var glow = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: mesh.material.emissive || mesh.material.color, transparent: true, opacity: 0.95 }));
-    glow.rotation.x = Math.PI / 2;
-    group.add(glow);
-    group.add(mesh);
+    var ivory, dark, silver, body;
+    if (kind === 'naira') {
+      /* A money cowrie: domed glossy back, flat face with a toothed slit. */
+      ivory = gloss(0xffe9b0, 0.62, { rough: 0.16, metal: 0.3, emissive: 0xffb01f });
+      dark = gloss(0x5a3410, 0.1, { rough: 0.6, metal: 0 });
+      var ball = new THREE.SphereGeometry(0.4, 18, 12);
+      var parts = [
+        [ball, 0, 0, -0.02, 0, 0, 0, 0.8, 1.05, 0.56],
+        [ball, -0.12, 0, 0.13, 0, 0, 0, 0.3, 0.95, 0.24],
+        [ball, 0.12, 0, 0.13, 0, 0, 0, 0.3, 0.95, 0.24]
+      ];
+      var tooth = new THREE.BoxGeometry(0.11, 0.028, 0.05);
+      for (var t = -4; t <= 4; t++) {
+        parts.push([tooth, -0.07, t * 0.072, 0.215, 0, 0, 0.12]);
+        parts.push([tooth, 0.07, t * 0.072, 0.215, 0, 0, -0.12]);
+      }
+      group.add(fuse(parts, ivory));
+      group.add(fuse([[ball, 0, 0, 0.12, 0, 0, 0, 0.17, 0.9, 0.24]], dark));
+      group.userData.size = 1.2;
+      group.userData.spin = 3.2;
+    } else if (kind === 'jollof') {
+      /* Enamel bowl, blue rim, a heaped mound of jollof. */
+      var profile = [];
+      for (var b = 0; b <= 8; b++) {
+        var ang = (b / 8) * Math.PI * 0.5;
+        profile.push(new THREE.Vector2(0.12 + Math.sin(ang) * 0.4, -0.3 + (1 - Math.cos(ang)) * 0.34));
+      }
+      var bowl = new THREE.LatheGeometry(profile, 20);
+      group.add(fuse([[bowl], [new THREE.CylinderGeometry(0.14, 0.12, 0.05, 16), 0, -0.31, 0]], gloss(0xf8fafc, 0.25, { rough: 0.2, side: THREE.DoubleSide, emissive: 0xffffff })));
+      group.add(fuse([[new THREE.TorusGeometry(0.52, 0.035, 8, 24), 0, 0.04, 0, Math.PI / 2]], gloss(0x1d4ed8, 0.35)));
+      group.add(fuse([[new THREE.SphereGeometry(0.48, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.0, 0, 0, 0, 0, 1, 0.62, 1]], gloss(0xff6a1f, 0.5, { rough: 0.85, metal: 0, map: riceTex, emissive: 0xff4a00 })));
+      var bits = new THREE.SphereGeometry(0.06, 8, 6);
+      group.add(fuse([[bits, 0.16, 0.25, 0.1], [bits, -0.2, 0.2, 0.12], [bits, 0.02, 0.29, -0.14], [bits, -0.05, 0.27, 0.2]], gloss(0x22c55e, 0.4)));
+      group.add(fuse([[bits, 0.26, 0.17, -0.1, 0, 0, 0, 1.5, 0.7, 1], [bits, -0.14, 0.26, -0.05, 0, 0, 0, 1.5, 0.7, 1]], gloss(0xdc2626, 0.4)));
+      group.rotation.x = 0.35;
+      addBeacon(group, 0xff8a1f, 0.7);
+      group.userData.size = 1.45;
+      group.userData.spin = 1.6;
+    } else if (kind === 'pmagnet') {
+      var red = gloss(0xef1f1f, 0.5, { rough: 0.22, metal: 0.35 });
+      silver = gloss(0xe5e7eb, 0.3, { rough: 0.18, metal: 0.8, emissive: 0xffffff });
+      var leg = new THREE.CylinderGeometry(0.115, 0.115, 0.3, 16);
+      group.add(fuse([
+        [new THREE.TorusGeometry(0.3, 0.115, 12, 24, Math.PI), 0, 0.1, 0],
+        [leg, -0.3, -0.05, 0], [leg, 0.3, -0.05, 0]
+      ], red));
+      var tip = new THREE.CylinderGeometry(0.12, 0.12, 0.17, 16);
+      group.add(fuse([[tip, -0.3, -0.285, 0], [tip, 0.3, -0.285, 0]], silver));
+      addBeacon(group, 0xff3b3b, 1);
+    } else if (kind === 'pshield') {
+      var rim = new THREE.ExtrudeGeometry(shieldShape(1.12), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2 });
+      group.add(fuse([[rim, 0, 0, -0.05]], gloss(0xffc93c, 0.45, { rough: 0.2, metal: 0.7 })));
+      var face = new THREE.ShapeGeometry(shieldShape(1));
+      var uvs = face.attributes.uv;
+      for (var u = 0; u < uvs.count; u++) uvs.setXY(u, uvs.getX(u) / 0.72 + 0.5, uvs.getY(u) / 0.88 + 0.545);
+      var faceMat = gloss(0xffffff, 0.45, { rough: 0.3, map: shieldTex, emissive: 0xffffff });
+      faceMat.emissiveMap = shieldTex;
+      group.add(fuse([[face, 0, 0, 0.081], [face, 0, 0, -0.081, 0, Math.PI, 0]], faceMat));
+      addBeacon(group, 0x34d399, 1);
+    } else if (kind === 'pdouble') {
+      var disc = gloss(0xffffff, 0.55, { rough: 0.25, metal: 0.2, map: badgeTex, emissive: 0xffffff });
+      disc.emissiveMap = badgeTex;
+      group.add(fuse([[new THREE.CylinderGeometry(0.44, 0.44, 0.12, 28), 0, 0, 0, Math.PI / 2]], disc));
+      group.add(fuse([[new THREE.TorusGeometry(0.45, 0.07, 10, 28)]], gloss(0xffc93c, 0.5, { rough: 0.2, metal: 0.75 })));
+      addBeacon(group, 0xc084fc, 1);
+    } else if (kind === 'pspring') {
+      var orange = gloss(0xff8a1a, 0.5, { rough: 0.35 });
+      silver = gloss(0xe5e7eb, 0.3, { rough: 0.18, metal: 0.8, emissive: 0xffffff });
+      group.add(fuse([
+        [new THREE.BoxGeometry(0.3, 0.07, 0.72), 0, 0.2, 0],
+        [new THREE.CylinderGeometry(0.15, 0.15, 0.07, 16), 0, 0.2, 0.36],
+        [new THREE.CylinderGeometry(0.15, 0.15, 0.07, 16), 0, 0.2, -0.36]
+      ], orange));
+      group.add(fuse([
+        [new THREE.TorusGeometry(0.15, 0.04, 8, 16, Math.PI), 0, 0.235, 0.2],
+        [new THREE.TorusGeometry(0.15, 0.04, 8, 16, Math.PI), 0, 0.235, -0.12]
+      ], gloss(0x7c2d12, 0.2, { rough: 0.6 })));
+      var turns = [];
+      for (var h = 0; h <= 48; h++) {
+        var a = (h / 48) * Math.PI * 2 * 3.5;
+        turns.push(new THREE.Vector3(Math.cos(a) * 0.13, 0.16 - (h / 48) * 0.5, Math.sin(a) * 0.13));
+      }
+      group.add(fuse([
+        [new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 72, 0.03, 6, false)],
+        [new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16), 0, -0.36, 0]
+      ], silver));
+      group.rotation.x = -0.25;
+      addBeacon(group, 0xffa53b, 1);
+    } else {
+      /* Sky-glider: a festival kite with spars and a ribbon tail. */
+      var kite = new THREE.Shape();
+      kite.moveTo(0, 0.5);
+      kite.lineTo(0.36, 0.14);
+      kite.lineTo(0, -0.42);
+      kite.lineTo(-0.36, 0.14);
+      kite.lineTo(0, 0.5);
+      var sail = new THREE.ShapeGeometry(kite);
+      var kuv = sail.attributes.uv;
+      for (var q = 0; q < kuv.count; q++) kuv.setXY(q, kuv.getX(q) / 0.72 + 0.5, (kuv.getY(q) + 0.42) / 0.92);
+      var sailMat = gloss(0xffffff, 0.55, { rough: 0.5, metal: 0, map: kiteTex, emissive: 0xffffff, side: THREE.DoubleSide });
+      sailMat.emissiveMap = kiteTex;
+      group.add(fuse([[sail]], sailMat));
+      var spar = new THREE.CylinderGeometry(0.014, 0.014, 1, 6);
+      var bow = new THREE.OctahedronGeometry(0.06, 0);
+      group.add(fuse([
+        [spar, 0, 0.04, 0.012, 0, 0, 0, 1, 0.92, 1],
+        [spar, 0, 0.14, 0.012, 0, 0, Math.PI / 2, 1, 0.72, 1],
+        [spar, 0.03, -0.55, 0, 0, 0, 0.2, 1, 0.28, 1]
+      ], gloss(0x1e293b, 0.1, { rough: 0.6 })));
+      group.add(fuse([[bow, 0.02, -0.5, 0, 0, 0, 0, 1.6, 0.8, 0.5], [bow, 0.06, -0.66, 0, 0, 0, 0, 1.6, 0.8, 0.5]], gloss(0xffd026, 0.6)));
+      addBeacon(group, 0x38d0ff, 1);
+    }
+    if (!group.userData.size) group.userData.size = 1.55;
+    if (!group.userData.spin) group.userData.spin = 1.5;
     return group;
   }
 
@@ -1380,16 +1591,67 @@
       ctx.textBaseline = 'middle';
       ctx.fillText('₦', 64, 70);
     });
-    badgeTex = sheetTex(128, 128, function (ctx, w, h) {
-      ctx.fillStyle = '#ffd026';
-      ctx.beginPath();
-      ctx.arc(64, 64, 60, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#1c1917';
-      ctx.font = '700 54px sans-serif';
+    badgeTex = sheetTex(256, 256, function (ctx) {
+      var g = ctx.createRadialGradient(128, 110, 10, 128, 128, 128);
+      g.addColorStop(0, '#c084fc');
+      g.addColorStop(1, '#6d28d9');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3b0764';
+      ctx.lineWidth = 10;
+      ctx.font = '900 132px Fredoka, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('2×', 64, 70);
+      ctx.strokeText('2×', 128, 136);
+      ctx.fillText('2×', 128, 136);
+    });
+    shieldTex = sheetTex(128, 128, function (ctx) {
+      ctx.fillStyle = '#0b8a4d';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(43, 0, 42, 128);
+      ctx.fillStyle = '#ffc93c';
+      ctx.beginPath();
+      ctx.arc(64, 60, 13, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    kiteTex = sheetTex(128, 128, function (ctx) {
+      ctx.fillStyle = '#38d0ff';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 64, 40);
+      ctx.fillRect(64, 40, 64, 88);
+      ctx.fillStyle = '#ffd026';
+      ctx.fillRect(64, 0, 64, 40);
+    });
+    riceTex = sheetTex(128, 128, function (ctx) {
+      ctx.fillStyle = '#f2661c';
+      ctx.fillRect(0, 0, 128, 128);
+      for (var r = 0; r < 520; r++) {
+        ctx.fillStyle = r % 3 ? '#ff9a4a' : '#c2410c';
+        ctx.save();
+        ctx.translate((r * 53) % 128, (r * 97) % 128);
+        ctx.rotate(r);
+        ctx.fillRect(-3, -1, 6, 2);
+        ctx.restore();
+      }
+    });
+    beamTex = sheetTex(8, 128, function (ctx) {
+      var g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0, '#000000');
+      g.addColorStop(0.55, '#3a3a3a');
+      g.addColorStop(1, '#ffffff');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 8, 128);
+    });
+    poolTex = sheetTex(128, 128, function (ctx) {
+      var g = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.5, '#555555');
+      g.addColorStop(1, '#000000');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
     });
 
     var shadowTex = sheetTex(128, 128, function (ctx) {
@@ -1421,10 +1683,17 @@
       var kinds = ['naira', 'jollof', 'pmagnet', 'pshield', 'pdouble', 'pspring', 'pglider'];
       for (var k = 0; k < kinds.length; k++) {
         templates[kinds[k]] = makeToken(kinds[k]);
-        poolFrom(kinds[k], 8);
+        poolFrom(kinds[k], kinds[k] === 'naira' ? 30 : 6);
       }
-      for (var s = 0; s < 12; s++) {
-        var bit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd026 }));
+      for (var rg = 0; rg < 4; rg++) {
+        var hoop = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+        hoop.visible = false;
+        hoop.userData.life = 0;
+        scene.add(hoop);
+        rings.push(hoop);
+      }
+      for (var s = 0; s < 36; s++) {
+        var bit = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), new THREE.MeshBasicMaterial({ color: 0xffd026, toneMapped: false }));
         bit.visible = false;
         bit.userData.life = 0;
         bit.userData.vx = 0;
